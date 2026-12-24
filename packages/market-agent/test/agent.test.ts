@@ -1,48 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockLanguageModelV4 } from 'ai/test';
 import { MAX_STEPS, runBuyer } from '../src/agent.ts';
 import { modelFromEnv } from '../src/model.ts';
 import { SimulatedMarket } from '../src/simulated-market.ts';
 import { Wallet } from '../src/wallet.ts';
-
-const usage = {
-  inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
-  outputTokens: { total: 5, text: 5, reasoning: undefined },
-};
-
-/** SCRIPTED model: plays the calls in order, repeats the last one if `loop`, else finishes. */
-function scriptedModel(calls: [string, object][], loop = false) {
-  let step = 0;
-  return new MockLanguageModelV4({
-    doGenerate: async () => {
-      const call = calls[step] ?? (loop ? calls.at(-1) : undefined);
-      step += 1;
-      if (!call) {
-        return {
-          content: [{ type: 'text' as const, text: 'done' }],
-          finishReason: { unified: 'stop' as const, raw: undefined },
-          usage,
-          warnings: [],
-        };
-      }
-      const [toolName, input] = call;
-      return {
-        content: [
-          {
-            type: 'tool-call' as const,
-            toolCallId: `call-${step}`,
-            toolName,
-            input: JSON.stringify(input),
-          },
-        ],
-        finishReason: { unified: 'tool-calls' as const, raw: undefined },
-        usage,
-        warnings: [],
-      };
-    },
-  });
-}
+import { scriptedModel } from './mock-model.ts';
 
 function setup() {
   const backend = new SimulatedMarket();
@@ -68,7 +30,7 @@ test('a scripted buyer can use all five tools to buy from the honest seller', as
 
 test('a looping model is stopped at the step limit', async () => {
   const { backend, wallet } = setup();
-  const model = scriptedModel([['list_sellers', {}]], true);
+  const model = scriptedModel([['list_sellers', {}]], { ending: 'loop' });
   const run = await runBuyer({ model, backend, wallet });
   assert.equal(model.doGenerateCalls.length, MAX_STEPS);
   assert.equal(run.hitStepLimit, true);

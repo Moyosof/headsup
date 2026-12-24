@@ -1,4 +1,11 @@
-import { generateText, isStepCount, tool, type LanguageModel } from 'ai';
+import {
+  generateText,
+  isStepCount,
+  tool,
+  type ContentPart,
+  type LanguageModel,
+  type ToolSet,
+} from 'ai';
 import { z } from 'zod';
 import type { MarketBackend } from './backend.ts';
 import { checkDelivery } from './check-delivery.ts';
@@ -55,10 +62,21 @@ export function createTools(backend: MarketBackend, wallet: Wallet) {
   };
 }
 
+export interface StepLog {
+  text: string;
+  tools: { name: string; input: unknown; output: unknown }[];
+  inputTokens: number;
+  outputTokens: number;
+}
+
 export async function runBuyer(options: {
   model: LanguageModel;
   backend: MarketBackend;
   wallet: Wallet;
+  /** Runs before each model request, outside its span. Used for pacing. */
+  beforeStep?: () => Promise<void>;
+  /** Called after each step, so a run that fails later still leaves a record. */
+  onStep?: (step: StepLog) => void;
 }) {
   const result = await generateText({
     model: options.model,
@@ -67,6 +85,23 @@ export async function runBuyer(options: {
     tools: createTools(options.backend, options.wallet),
     stopWhen: isStepCount(MAX_STEPS),
     maxOutputTokens: MAX_OUTPUT_TOKENS_PER_STEP,
+    telemetry: { functionId: 'buyer-agent' }, // The agent's name in Sentry.
+    prepareStep: async () => {
+      await options.beforeStep?.();
+      return undefined;
+    },
+    onStepEnd: (step) => {
+      options.onStep?.({
+        text: step.text,
+        tools: step.toolCalls.map((call) => ({
+          name: call.toolName,
+          input: call.input,
+          output: toolOutput(step.content, call.toolCallId),
+        })),
+        inputTokens: step.usage.inputTokens ?? 0,
+        outputTokens: step.usage.outputTokens ?? 0,
+      });
+    },
     timeout: { totalMs: RUN_TIMEOUT_MS },
     maxRetries: 0, // A retry would spend quota out of sight. Failed runs stop instead.
   });
@@ -76,4 +111,14 @@ export async function runBuyer(options: {
     hitStepLimit: result.stoppedBy === 'stop-condition',
     toolCalls: result.steps.flatMap((step) => step.toolCalls.map((call) => call.toolName)),
   };
+}
+
+function toolOutput(content: readonly ContentPart<ToolSet>[], toolCallId: string): unknown {
+  for (const part of content) {
+    if (part.type === 'tool-result' && part.toolCallId === toolCallId) return part.output;
+    if (part.type === 'tool-error' && part.toolCallId === toolCallId) {
+      return { toolError: String(part.error) };
+    }
+  }
+  return null;
 }

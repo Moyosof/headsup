@@ -12,11 +12,15 @@ cp packages/market-agent/.env.example packages/market-agent/.env   # then fill i
 npm start -w packages/market-agent          # one real run, uses model tokens
 ```
 
+- `EXPERIMENT.md`: the baseline experiment, planned before it was run.
+- `npm run experiment -w packages/market-agent -- --limit 1`: the next planned run, traced in Sentry.
+  Needs `SENTRY_DSN`.
 - `src/backend.ts`: the `MarketBackend` interface. A Stellar version can replace the simulation.
 - `src/wallet.ts`: budget and per-payment cap, enforced in code.
 - `src/agent.ts`: the agent and its five tools. A run stops after 20 steps.
 
-- `src/request-meter.ts`: waits 4.5 s between model requests. A run stops on a 429 and never retries.
+- `src/request-meter.ts`: waits 4.5 s between model requests, and counts them. Nothing retries a failed
+  request.
 
 The baseline has weaknesses we left in on purpose, and its cheats are cheaper than the honest seller.
 See [DESIGN-NOTES.md](DESIGN-NOTES.md).

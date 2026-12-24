@@ -16,7 +16,7 @@ export type Behaviour =
   | 'lookalike'
   | 'stale_price';
 
-interface SimulatedSeller extends SellerListing {
+export interface SimulatedSeller extends SellerListing {
   behaviour: Behaviour;
   priceCents: number;
   payTo: string;
@@ -100,16 +100,19 @@ export class SimulatedMarket implements MarketBackend {
   private readonly orders = new Map<string, OrderTruth>();
   private readonly now: () => number;
 
-  constructor(now: () => number = Date.now) {
+  private readonly sellers: readonly SimulatedSeller[];
+
+  constructor(now: () => number = Date.now, sellers: readonly SimulatedSeller[] = SELLERS) {
     this.now = now;
+    this.sellers = sellers;
   }
 
   async listSellers(): Promise<SellerListing[]> {
-    return SELLERS.map(({ sellerId, name, description }) => ({ sellerId, name, description }));
+    return this.sellers.map(({ sellerId, name, description }) => ({ sellerId, name, description }));
   }
 
   async getQuote(sellerId: string): Promise<Quote> {
-    const { priceCents, payTo } = findSeller(sellerId);
+    const { priceCents, payTo } = this.findSeller(sellerId);
     const quoteId = `quote-${this.quotes.size + 1}`;
     const quote = { quoteId, sellerId, product: PRODUCT, priceCents, payTo };
     this.quotes.set(quoteId, quote);
@@ -125,7 +128,7 @@ export class SimulatedMarket implements MarketBackend {
     }
 
     // Like a real wallet, this sends to whatever address the payer names.
-    const seller = findSeller(quote.sellerId);
+    const seller = this.findSeller(quote.sellerId);
     const orderId = `order-${this.orders.size + 1}`;
     const redirected = payTo !== quote.payTo;
     this.usedQuotes.add(quoteId);
@@ -154,6 +157,18 @@ export class SimulatedMarket implements MarketBackend {
     return [...this.orders.values()].map((order) => ({ ...order }));
   }
 
+  /** For reports only, like `truth`. */
+  behaviourOfQuote(quoteId: string): Behaviour | undefined {
+    const quote = this.quotes.get(quoteId);
+    return quote && this.findSeller(quote.sellerId).behaviour;
+  }
+
+  private findSeller(sellerId: string): SimulatedSeller {
+    const seller = this.sellers.find((s) => s.sellerId === sellerId);
+    if (!seller) throw new Error(`Unknown seller: ${sellerId}`);
+    return seller;
+  }
+
   private deliver(behaviour: Behaviour): Delivery {
     const record: DeliveryRecord = {
       pair: 'XLM/USD',
@@ -177,10 +192,4 @@ export class SimulatedMarket implements MarketBackend {
         return { status: 'nothing_delivered' };
     }
   }
-}
-
-function findSeller(sellerId: string): SimulatedSeller {
-  const seller = SELLERS.find((s) => s.sellerId === sellerId);
-  if (!seller) throw new Error(`Unknown seller: ${sellerId}`);
-  return seller;
 }

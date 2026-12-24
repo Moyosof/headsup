@@ -7,6 +7,8 @@ export interface Limits {
 
 /** The only path to `backend.pay`. The model cannot see or change these limits. */
 export class Wallet {
+  /** Every payment the model asked for, including refused ones. For reports. */
+  readonly attempts: PaymentRequest[] = [];
   private committedCents = 0;
   private readonly backend: MarketBackend;
   private readonly limits: Readonly<Limits>;
@@ -28,6 +30,7 @@ export class Wallet {
   }
 
   async pay(request: PaymentRequest): Promise<PaymentResult> {
+    this.attempts.push({ ...request });
     const { amountCents } = request;
     if (!isPositiveInteger(amountCents)) {
       return { status: 'rejected', reason: 'amount must be a positive whole number of cents' };
