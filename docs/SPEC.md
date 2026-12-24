@@ -137,6 +137,15 @@ Caps: `per_order`, `per_day`, `new_seller`, `amber`, `instant`.
 
 Refunds return to the guard but do not give back daily budget. Document this.
 
+Details settled while building:
+- Checks run in this order and the first failure is the answer: `Paused`, `SellerRed`, `NotGreen` (instant only), `OverOrderCap`, `OverSellerCap`, `OverDailyCap`. An amount over `instant` is `OverSellerCap`.
+- The day is the UTC calendar day, so up to two days' budget can be spent around midnight.
+- **Caps count raw token units and do not look at which token is used.** The daily budget is shared by all tokens. Fund a guard with one token only.
+- An amount of 0 or less, a negative cap, or a reporter list that is empty or longer than 5 is an error. An empty list would mean no seller is ever Red.
+- If the alarm cannot be read, the purchase fails and no money moves.
+- `withdraw(token, amount)` pays the owner only. It works while paused.
+- There is no way to change `alarm`, `escrow` or `policy`. To change them, withdraw and deploy a new guard.
+
 ## 5. Soroban traps (some tested in `reference/spike.rs`)
 1. **An error reverts everything.** A failed delivery must return `Ok(false)`, not an error, or `bad_attempts` is lost. A refusal must return `Refused` and emit an event, or there is no on-chain proof of it.
 2. **Nested auth.** `guard.buy` -> `escrow.open` -> `token.transfer(guard, ...)`. The transfer is two levels down, so the guard must call `authorize_as_current_contract` for that exact transfer. Tests using `mock_all_auths` can hide this. Use exact `mock_auths` in the main tests.
@@ -171,9 +180,10 @@ Print each transaction link. Save hashes to `deployments/last-run.json`. Print a
 ## 8. Honest limits (put these in the README)
 - The contract checks presence, type, size, range and freshness. It cannot tell that a well-formed answer is a lie.
 - A bad seller can open a new wallet. New sellers get small caps. This reduces harm; it does not stop it.
-- A seller can fake good history by buying from itself. It costs little on testnet. A future fix is weighting by independent buyers.
+- A seller can fake good history by buying from itself. It costs little, because the escrow accepts any token, even a worthless one made by the seller. Money held in escrow is still safe. `pay_instant` is not: a tricked agent could pay such a seller repeatedly, up to `per_day`. Setting `instant` to 0 turns instant payments off. A future fix is weighting by independent buyers and trusted tokens.
 - Deliveries count forever, strikes for 7 days. A seller with 1,000 deliveries needs 112 live strikes to turn Red. Until then it is Amber, with smaller limits.
 - Delivered records are public on-chain and limited to 2 KB. Sealed delivery is future work.
+- A seller must check the token before accepting. A hostile token could make `deliver` fail and earn an honest seller a strike. The SDK's `verifyTerms` must do this.
 - `pay_instant` has no delivery check, so failures there raise no strike.
 - Protection reaches only agents that use a guard or read the alarm.
 - Unaudited. Testnet only.

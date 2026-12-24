@@ -60,3 +60,59 @@ Nothing is unfinished. The random test failed twice on the way, because it wasn'
 
 ### 5. What I need from you
 Nothing new. For Prompt 6, the keeper should call `report` as well as `expire`, and sellers should stamp records a few seconds in the past, because ledger time runs slightly behind.
+
+## Prompt 4 - the guard, the full story and the hostile review: done
+
+### 1. What works now
+The guard is the agent's wallet. It reads the alarm inside the purchase call, then holds, pays or refuses. The full story runs in tests with all three real contracts and five guards.
+
+```
+cargo test --workspace --locked
+  alarm    30 passed; 0 failed
+  escrow   40 passed; 0 failed
+  guard    22 passed; 0 failed
+  story     4 passed; 0 failed
+  total    96 passed; 0 failed; 0 ignored
+cargo fmt --check: ok    clippy -D warnings: ok    npm run typecheck: ok
+headsup_alarm.wasm 8374 bytes, headsup_escrow.wasm 15623, headsup_guard.wasm 12245
+```
+- **Act 1:** the faulty seller sends junk to agent 1. Agent 1 is refunded and agents 2 to 5 refuse the seller. All five guards end with exactly what they started with, and the seller earns 0.
+- **Act 2:** a new honest seller misses one deadline and goes Red. It cures the order, then sells again.
+
+Two extra checks, run once and not kept in the repo:
+- **Do the tests notice broken code?** I broke 9 important lines, one at a time. The tests caught all 9.
+- **Do the compiled files work together?** Yes, in the local test environment. The most expensive call was a refusal reading 100 strikes from 5 reporters, at 7,053,607 instructions. This check allowed all signatures, because it measured cost.
+
+### 2. What failed or is unfinished
+No check is failing. Nothing has run on testnet, because Prompt 5 was not started. CI has still never run, because there is no GitHub remote.
+
+### 3. Choices made for you
+- When several limits are broken, the reason given follows a fixed order, listed in SPEC 4.3.
+- The day resets at midnight UTC.
+- An empty reporter list is an error, because no seller would ever be Red.
+- If the alarm cannot be read, nothing is bought.
+- `withdraw` pays the owner only, and works while paused.
+
+### 4. Hostile review
+
+| Severity | Problem | Status |
+|---|---|---|
+| High | A seller could push real strikes out of the alarm with its own failed orders, then cure those | **Fixed**, tested |
+| High | A seller that is a contract could make its own strike vanish by calling `expire` from inside the alarm | **Fixed**, tested |
+| High | A seller can buy itself a Green level with five orders in a worthless token | **Open**, needs your decision. A test shows the damage |
+| Medium | A busy seller could never turn Red, because the count stopped at 20 | **Fixed**, tested |
+| Medium | Large records could exceed the event limit and stop an honest seller delivering | **Fixed**: 2048 bytes for the whole record |
+| Medium | A hostile token could stop an honest seller delivering and earn it a strike | **Open**: the SDK must check the token before accepting (Prompt 6) |
+| Medium | Caps ignore which token is spent, so a guard holding two tokens is not properly limited | **Open**: documented. Fund a guard with one token |
+| Low | A token that takes a fee could leave the escrow short | **Fixed**, tested |
+| Low | If nobody calls `report`, a dodged strike stays missing | **Open**: the keeper must call it (Prompt 6) |
+| Low | Two days' budget can be spent around midnight UTC | Accepted, documented |
+
+Also attacked, and it held: a fake token trying to take the guard's real money, wrong signers on every function that needs a signature, forged reports, double refunds, double claims, and negative amounts.
+
+For the two highest problems, the burying flaw was found on paper before any code existed, so its test was written with the fix. The dodge test proves the attack works, then shows the strike being recovered.
+
+### 5. What I need from you
+1. **Bought history.** Money held in escrow stays safe, but a tricked agent could use `pay_instant` to pay such a seller up to its whole daily budget. I recommend setting `instant` to 0 in the demo, and later counting only deliveries paid in tokens the guard trusts. That changes the product, so I left it.
+2. **Caps and tokens.** Should each guard be locked to one token? I recommend yes. It is a small change, but it alters the constructor, so do it before Prompt 5.
+3. Confirm you are happy with the overflow rule (SPEC 4.1) and the new `report` function (SPEC 4.2).

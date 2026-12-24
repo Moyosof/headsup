@@ -11,6 +11,7 @@ rust-version = "1.91"
 soroban-sdk = "=30.0.0"
 headsup-interface = { path = "contracts/interface" }
 headsup-alarm = { path = "contracts/alarm" }
+headsup-escrow = { path = "contracts/escrow" }
 
 [profile.release]
 opt-level = "z"
