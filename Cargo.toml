@@ -10,6 +10,7 @@ rust-version = "1.91"
 [workspace.dependencies]
 soroban-sdk = "=30.0.0"
 headsup-interface = { path = "contracts/interface" }
+headsup-alarm = { path = "contracts/alarm" }
 
 [profile.release]
 opt-level = "z"

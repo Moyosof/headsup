@@ -99,10 +99,20 @@ enum State { Open, Accepted, Delivered, Lapsed, Failed, Cured }
 | `expire(id)` | anyone | Open past `accept_by`: refund, Lapsed, **no strike**. Accepted past `due`: refund, Failed, strike |
 | `cure(id, record) -> bool` | seller | Failed, within 24h of `due`, valid record: Cured, strike removed |
 | `claim(id)` | anyone | retry a payout or refund that could not be sent; pays only the recorded recipient |
+| `report(id)` | anyone | resend a strike or delivery the alarm could not take |
 | `order(id) -> Order` | none | read |
 
-Limits: amount > 0; buyer != seller; 1-8 rules; accept_within 10s-1h; deliver_within 10s-24h; Text/Blob at most 2048 bytes.
+Limits: amount > 0; buyer != seller; 1-8 rules; accept_within 10s-1h; deliver_within 10s-24h; Text/Blob at most 2048 bytes, counted across the whole record.
 `InvalidDelivery` is the reason when `bad_attempts > 0`, otherwise `NothingDelivered`.
+
+Details settled while building:
+- Deadlines are inclusive: `accept` works up to and including `accept_by`, `deliver` up to `due`, `cure` up to `due` + 24h. `expire` works from one second later.
+- The 2048-byte limit is the sum of `max` over all Text and Blob rules. Delivered records go out in an event, and eight fields of 2 KB could exceed the network's event limit, which would stop an honest seller delivering.
+- `Time` rules must have `min = 0`. Every rule needs `min <= max`. Ledger time runs a few seconds behind real time, so sellers should stamp records slightly in the past.
+- `open` checks that the escrow received the full amount, so a token that takes a fee cannot leave the escrow short.
+- **Alarm calls that fail are remembered.** A crafted `expire` can make the alarm call fail while the refund succeeds (see trap 9). The order is marked `unreported`, and anyone may call `report` until the alarm has it. A late strike starts its 7 days when it is reported.
+- `cure` fails if the alarm cannot be reached, so the seller can try again. It never ends up Cured with its strike still standing. The one exception is an overflow strike (4.1).
+- The delivered record is published in the `delivered` or `cured` event. It is not kept in contract storage.
 
 ### 4.3 `guard` - the agent's wallet
 One per agent. Constructor: `owner, agent, alarm, escrow, reporters, policy, caps`.
@@ -136,7 +146,8 @@ Refunds return to the guard but do not give back daily budget. Document this.
 6. Save state before external calls.
 7. Extend TTL on instance and persistent entries. Orders must outlive due + cure window. Alarm entries must outlive strike_ttl.
 8. No contract runs by itself. Something must call `expire`. Our keeper does it, and anyone can. Never say "automatic" without this in the README.
-9. RPC keeps events only for a limited time. The dashboard must read contract state and a saved run file, not rely on old events.
+9. **`try_` can hide an attack.** Re-entry errors and call-depth errors are caught by `try_`. A seller that is a contract account can call `expire` from inside its own signature check while the alarm is already running, so the strike fails quietly. Missing footprint and budget errors are not caught; they revert everything.
+10. RPC keeps events only for a limited time. The dashboard must read contract state and a saved run file, not rely on old events.
 
 ## 6. Off-chain (`packages/`, TypeScript)
 - `sdk`: generated bindings plus `buy`, `waitForDelivery`, `preview`, `levelOf`, and seller helpers `verifyTerms`, `accept`, `deliver`. The seller helper refuses orders whose terms do not match its own quote.

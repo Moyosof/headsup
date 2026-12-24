@@ -876,6 +876,8 @@ dependencies = [
 name = "headsup-escrow"
 version = "0.1.0"
 dependencies = [
+ "headsup-alarm",
+ "headsup-interface",
  "soroban-sdk",
 ]
 

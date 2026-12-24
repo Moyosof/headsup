@@ -30,3 +30,33 @@ That happens in Prompt 4. The strike-burying problem above was found and fixed h
 
 ### 5. What I need from you
 Please read the overflow rule in SPEC 4.1 and say if you disagree.
+
+## Prompt 3 - the escrow contract: done
+
+### 1. What works now
+The escrow holds a payment, checks the delivery against the agreed rules, then pays the seller or refunds the buyer. It tells the alarm how each order ended.
+
+```
+cargo test -p headsup-escrow
+test result: ok. 40 passed; 0 failed; 0 ignored
+cargo fmt --check: ok    clippy -D warnings: ok
+headsup_escrow.wasm: 15623 bytes, 9 exported functions
+```
+Every item in Prompt 3's test list is covered, using exact signatures. The one exception is the random test, which allows all signatures because it checks money, not permissions. It runs 40 random sequences of 60 steps. After every step the escrow must hold exactly what it owes.
+
+### 2. What failed or is unfinished
+Nothing is unfinished. The random test failed twice on the way, because it wasn't reaching every kind of ending. The money check itself never failed. I made the test aim better and did not relax what it demands.
+
+### 3. Choices made for you
+- **Added `report(id)`**, which is not in the original spec. A seller could make its strike disappear without it (see 4).
+- **The 2048-byte limit covers the whole record**, not each field, so a large record cannot hit the network's event limit and stop an honest seller delivering.
+- Deadlines are inclusive. `Time` rules must have `min = 0`.
+- `cure` fails if the alarm cannot be reached, so the seller can try again.
+- `open` refuses a token that delivers less than the amount asked for.
+- The delivered record is published in an event, not stored in the contract. The SDK must save it promptly.
+
+### 4. Hostile review (found while building)
+- **High, fixed: dodging a strike.** A seller whose address is a contract could trigger `expire` from inside the alarm's own signature check. The buyer was refunded but the strike was silently lost. I wrote the attack as a test and it worked. The escrow now remembers any report the alarm did not take, and anyone can resend it.
+
+### 5. What I need from you
+Nothing new. For Prompt 6, the keeper should call `report` as well as `expire`, and sellers should stamp records a few seconds in the past, because ledger time runs slightly behind.

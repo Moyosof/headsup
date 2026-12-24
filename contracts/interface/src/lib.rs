@@ -5,4 +5,8 @@
 //! another contract's code into its own wasm. The contracts also implement these traits, which
 //! makes the compiler check that callers and contracts agree.
 
+// `open` takes every term of the order, and the generated clients repeat its signature.
+#![allow(clippy::too_many_arguments)]
+
 pub mod alarm;
+pub mod escrow;
