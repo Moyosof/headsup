@@ -35,6 +35,7 @@ Existing work we respect and must credit:
 - No separate "challenge" step is needed: a valid on-time delivery is on-chain, so a strike cannot coexist with it.
 
 ## 4. Contracts (Rust, `contracts/`)
+`contracts/interface` is a plain library with the shared types and call signatures. It is not deployed.
 
 ### 4.1 `alarm` - shared memory
 No admin. Any contract may report, but signals are stored **per reporter**, and each guard chooses which reporters it trusts. So a fake reporter only affects guards that chose to trust it.
@@ -44,9 +45,9 @@ Constructor: `strike_ttl_secs: u64` (7 days; short in tests).
 | Function | Auth | Behaviour |
 |---|---|---|
 | `record_delivery(reporter, seller, order_id)` | reporter | delivered += 1 |
-| `record_strike(reporter, seller, buyer, order_id, reason)` | reporter | append strike; keep newest 20 |
+| `record_strike(reporter, seller, buyer, order_id, reason)` | reporter | append strike; details kept for up to 20 live strikes, the rest counted as overflow (see below) |
 | `record_cure(reporter, seller, order_id)` | reporter | remove that strike if present |
-| `stats(reporter, seller) -> Stats` | none | `{delivered, live_strikes, distinct_buyers, last_strike_at}` |
+| `stats(reporter, seller) -> Stats` | none | `{delivered, live_strikes, distinct_buyers, last_strike_at, overflow}` |
 | `level(reporters: Vec<Address>, seller, policy: LevelPolicy) -> Level` | none | up to 5 reporters, combined |
 
 `Reason`: `NothingDelivered`, `InvalidDelivery`.
@@ -63,6 +64,19 @@ else:                                                               Amber
 ```
 An unproven seller with a live strike is Red. That is why the second agent in the demo refuses at once. An established seller gets the benefit of the doubt.
 With several reporters, sum deliveries and strikes, and count distinct buyers across all of them. Ignore duplicate reporters.
+
+**Overflow: a live strike is never pushed out.** An earlier draft said "keep newest 20". That let a cheat fail real buyers, fail 20 orders placed with itself to push the real strikes out, then cure its own 20 and look clean. It also meant a seller with over 180 deliveries could never turn Red. Instead:
+- Expired strikes are dropped first. Up to 20 live strikes keep full details.
+- Any more are added to `overflow`, a count that stays live until `ttl` after the latest one was added.
+- `live_strikes` includes `overflow`, and any live overflow counts as meeting `min_buyers`.
+- Overflow strikes cannot be cured, only expire. This affects only sellers with more than 20 live strikes at once.
+
+Details settled while building:
+- `distinct_buyers` and `last_strike_at` describe live strikes only. `last_strike_at` is 0 if there are none.
+- A second strike for an order that is still stored is ignored.
+- More than 5 reporters is an error, counted before duplicates are removed. An empty list has no history, so it reads as `New`.
+- A cure removes the strike and does not add a delivery.
+- `strike_ttl_secs` must be from 1 second to 30 days.
 
 ### 4.2 `escrow` - hold and check
 No admin, no upgrade. Constructor: `alarm: Address`.
@@ -147,6 +161,7 @@ Print each transaction link. Save hashes to `deployments/last-run.json`. Print a
 - The contract checks presence, type, size, range and freshness. It cannot tell that a well-formed answer is a lie.
 - A bad seller can open a new wallet. New sellers get small caps. This reduces harm; it does not stop it.
 - A seller can fake good history by buying from itself. It costs little on testnet. A future fix is weighting by independent buyers.
+- Deliveries count forever, strikes for 7 days. A seller with 1,000 deliveries needs 112 live strikes to turn Red. Until then it is Amber, with smaller limits.
 - Delivered records are public on-chain and limited to 2 KB. Sealed delivery is future work.
 - `pay_instant` has no delivery check, so failures there raise no strike.
 - Protection reaches only agents that use a guard or read the alarm.

@@ -868,6 +868,7 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 name = "headsup-alarm"
 version = "0.1.0"
 dependencies = [
+ "headsup-interface",
  "soroban-sdk",
 ]
 
@@ -880,6 +881,13 @@ dependencies = [
 
 [[package]]
 name = "headsup-guard"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "headsup-interface"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",

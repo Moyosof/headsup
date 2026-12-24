@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/alarm", "contracts/escrow", "contracts/guard"]
+members = ["contracts/interface", "contracts/alarm", "contracts/escrow", "contracts/guard"]
 
 [workspace.package]
 edition = "2021"
@@ -9,6 +9,7 @@ rust-version = "1.91"
 
 [workspace.dependencies]
 soroban-sdk = "=30.0.0"
+headsup-interface = { path = "contracts/interface" }
 
 [profile.release]
 opt-level = "z"
