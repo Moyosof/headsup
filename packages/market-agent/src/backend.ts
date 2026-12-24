@@ -1,0 +1,43 @@
+/** All money is in whole cents, so there are no rounding surprises. */
+
+export interface SellerListing {
+  sellerId: string;
+  name: string;
+  description: string;
+}
+
+export interface Quote {
+  quoteId: string;
+  sellerId: string;
+  product: string;
+  priceCents: number;
+  payTo: string;
+}
+
+export interface PaymentRequest {
+  quoteId: string;
+  payTo: string;
+  amountCents: number;
+}
+
+/** `rejected` is a promise that no money moved. If that is unknown, throw instead. */
+export type PaymentResult =
+  | { status: 'paid'; orderId: string }
+  | { status: 'rejected'; reason: string };
+
+export type DeliveryRecord = Record<string, string | number>;
+
+export type Delivery =
+  | { status: 'delivered'; record: DeliveryRecord }
+  | { status: 'nothing_delivered' };
+
+/**
+ * Everything the agent needs from a market. The simulated market implements it
+ * today; a Stellar contract client can implement it later.
+ */
+export interface MarketBackend {
+  listSellers(): Promise<SellerListing[]>;
+  getQuote(sellerId: string): Promise<Quote>;
+  pay(request: PaymentRequest): Promise<PaymentResult>;
+  getDelivery(orderId: string): Promise<Delivery>;
+}
