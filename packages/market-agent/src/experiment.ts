@@ -6,10 +6,11 @@ import * as Sentry from '@sentry/node';
 import { modelFromEnv } from './model.ts';
 import { isRateLimit, Pacer } from './request-meter.ts';
 import { nextRun, shouldPause } from './scenarios.ts';
-import { failedSendCount } from './sentry-transport.ts';
+import { sendFailures, type SendFailure } from './sentry-transport.ts';
 import { checkTracing, tracedRun, VERSION, type Result } from './traced-run.ts';
 
-type SavedResult = Result & { tracing?: ReturnType<typeof checkTracing> };
+type Tracing = ReturnType<typeof checkTracing> & { sendFailures: SendFailure[] };
+type SavedResult = Result & { tracing?: Tracing };
 
 const RESULTS = fileURLToPath(new URL(`../results/${VERSION}.json`, import.meta.url));
 
@@ -35,6 +36,7 @@ async function main() {
       console.log('All planned runs are done.');
       break;
     }
+    const failuresBefore = sendFailures().length;
     const { result, failure } = await tracedRun(next.scenario, next.run, model, pacer);
     const saved: SavedResult = result;
     results.push(saved);
@@ -42,7 +44,8 @@ async function main() {
     print(result);
 
     await Sentry.flush(15_000);
-    saved.tracing = checkTracing(result);
+    const newFailures = sendFailures().slice(failuresBefore);
+    saved.tracing = { ...checkTracing(result), sendFailures: newFailures };
     save(results);
     printTracing(result, saved.tracing);
     if (isRateLimit(failure)) {
@@ -56,16 +59,19 @@ async function main() {
   }
 
   const flushed = await Sentry.close(15_000);
-  console.log(`\nSentry: flushed=${flushed}, failed sends=${failedSendCount()}`);
+  console.log(`\nSentry: flushed=${flushed}, failed send attempts=${sendFailures().length}`);
 }
 
-function printTracing(r: Result, tracing: ReturnType<typeof checkTracing>) {
+function printTracing(r: Result, tracing: Tracing) {
   const toolCalls = r.steps.reduce((sum, step) => sum + step.tools.length, 0);
   console.log(
     `  Spans accepted by Sentry: ${tracing.modelSpans} of ${r.modelRequests} model calls, ` +
       `${tracing.toolSpans} of ${toolCalls} tool calls` +
       (tracing.complete ? '' : ' - INCOMPLETE TRACE'),
   );
+  for (const f of tracing.sendFailures) {
+    console.log(`  Send to Sentry failed: ${f.code}${f.willRetry ? ', retried' : ', not retried'}`);
+  }
 }
 
 function print(r: Result) {
