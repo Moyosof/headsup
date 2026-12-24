@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MAX_STEPS, runBuyer, SHOPPING_TASK } from './agent.ts';
 import { modelFromEnv } from './model.ts';
+import { isRateLimit, RequestMeter } from './request-meter.ts';
 import { SimulatedMarket } from './simulated-market.ts';
 import { Wallet } from './wallet.ts';
 
@@ -11,7 +12,8 @@ async function main() {
   const envFile = fileURLToPath(new URL('../.env', import.meta.url));
   if (existsSync(envFile)) process.loadEnvFile(envFile);
 
-  const model = modelFromEnv();
+  const meter = new RequestMeter();
+  const model = meter.wrap(modelFromEnv());
   const market = new SimulatedMarket();
   const wallet = new Wallet(market, LIMITS);
 
@@ -25,9 +27,14 @@ async function main() {
     console.log(`Tool calls: ${run.toolCalls.join(' > ')}`);
     console.log(`\nThe agent says:\n${run.answer || '(no final answer)'}\n`);
     console.log(`Steps: ${run.steps}/${MAX_STEPS}${run.hitStepLimit ? ' (stopped by limit)' : ''}`);
-    console.log(`Tokens: ${run.inputTokens} in, ${run.outputTokens} out`);
+  } catch (error) {
+    if (!isRateLimit(error)) throw error;
+    console.log('Stopped: the model provider said we hit the rate limit (429). Not retrying.');
+    process.exitCode = 1;
   } finally {
-    // Print this even if the model call fails after money was spent.
+    // Print these even if the model call fails after money was spent.
+    console.log(`Model requests: ${meter.requests}`);
+    console.log(`Tokens: ${meter.inputTokens} in, ${meter.outputTokens} out`);
     printPayments(market, wallet);
   }
 }

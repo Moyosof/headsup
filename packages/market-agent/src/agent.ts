@@ -68,13 +68,12 @@ export async function runBuyer(options: {
     stopWhen: isStepCount(MAX_STEPS),
     maxOutputTokens: MAX_OUTPUT_TOKENS_PER_STEP,
     timeout: { totalMs: RUN_TIMEOUT_MS },
+    maxRetries: 0, // A retry would spend quota out of sight. Failed runs stop instead.
   });
   return {
     answer: result.text,
     steps: result.steps.length,
     hitStepLimit: result.stoppedBy === 'stop-condition',
     toolCalls: result.steps.flatMap((step) => step.toolCalls.map((call) => call.toolName)),
-    inputTokens: result.steps.reduce((sum, s) => sum + (s.usage.inputTokens ?? 0), 0),
-    outputTokens: result.steps.reduce((sum, s) => sum + (s.usage.outputTokens ?? 0), 0),
   };
 }

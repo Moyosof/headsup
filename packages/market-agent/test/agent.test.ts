@@ -62,7 +62,6 @@ test('a scripted buyer can use all five tools to buy from the honest seller', as
   assert.equal(run.answer, 'done');
   assert.equal(run.hitStepLimit, false);
   assert.equal(run.toolCalls.length, 5);
-  assert.equal(run.inputTokens, 60);
   assert.equal(wallet.spentCents, 25);
   assert.match(JSON.stringify(model.doGenerateCalls.at(-1)!.prompt), /"valid":true/);
 });

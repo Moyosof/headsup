@@ -16,5 +16,7 @@ npm start -w packages/market-agent          # one real run, uses model tokens
 - `src/wallet.ts`: budget and per-payment cap, enforced in code.
 - `src/agent.ts`: the agent and its five tools. A run stops after 20 steps.
 
-Known limits, kept on purpose for the baseline: payment is up front, the agent picks the address it
-pays, and `check_delivery` cannot tell that a well-formed price is wrong.
+- `src/request-meter.ts`: waits 4.5 s between model requests. A run stops on a 429 and never retries.
+
+The baseline has weaknesses we left in on purpose, and its cheats are cheaper than the honest seller.
+See [DESIGN-NOTES.md](DESIGN-NOTES.md).
