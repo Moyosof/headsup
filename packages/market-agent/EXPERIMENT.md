@@ -75,3 +75,10 @@ We also save the agent's final answer and every tool call.
   sellers by position, and this experiment cannot separate that.
 - The cheats are cheaper than the honest seller by design.
 - One model, one task and one wording of the instructions.
+
+## Changes after the plan was written
+
+- **24 Dec 2026, after `full` run 1:** that run errored (503), and its trace in Sentry was missing the
+  first step: 8 of 9 model calls and 7 of 8 tool calls. The likely cause is a slow connection that made
+  the Sentry SDK drop one batch of spans. We fixed how traces are sent, and each run now also saves how
+  many spans Sentry accepted (`tracing`). The agent, market, settings and measures are unchanged.

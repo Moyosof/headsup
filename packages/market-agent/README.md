@@ -19,6 +19,7 @@ npm start -w packages/market-agent          # one real run, uses model tokens
 - `src/wallet.ts`: budget and per-payment cap, enforced in code.
 - `src/agent.ts`: the agent and its five tools. A run stops after 20 steps.
 
+- `src/sentry-transport.ts`: sends traces patiently and records what Sentry accepted.
 - `src/request-meter.ts`: waits 4.5 s between model requests, and counts them. Nothing retries a failed
   request.
 

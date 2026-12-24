@@ -3,15 +3,17 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as Sentry from '@sentry/node';
-import { sentryReplies } from './instrument.ts';
 import { modelFromEnv } from './model.ts';
 import { isRateLimit, Pacer } from './request-meter.ts';
 import { nextRun } from './scenarios.ts';
-import { tracedRun, VERSION, type Result } from './traced-run.ts';
+import { failedSendCount } from './sentry-transport.ts';
+import { checkTracing, tracedRun, VERSION, type Result } from './traced-run.ts';
+
+type SavedResult = Result & { tracing?: ReturnType<typeof checkTracing> };
 
 const RESULTS = fileURLToPath(new URL(`../results/${VERSION}.json`, import.meta.url));
 
-function save(results: Result[]) {
+function save(results: SavedResult[]) {
   mkdirSync(dirname(RESULTS), { recursive: true });
   writeFileSync(RESULTS, `${JSON.stringify(results, null, 2)}\n`);
 }
@@ -23,7 +25,7 @@ async function main() {
   if (!process.env.SENTRY_DSN) throw new Error('Set SENTRY_DSN in packages/market-agent/.env');
   const model = modelFromEnv();
 
-  const results: Result[] = existsSync(RESULTS) ? JSON.parse(readFileSync(RESULTS, 'utf8')) : [];
+  const results: SavedResult[] = existsSync(RESULTS) ? JSON.parse(readFileSync(RESULTS, 'utf8')) : [];
   const pacer = new Pacer();
   console.log('SIMULATED MARKET: no real money, sellers or prices.');
 
@@ -34,9 +36,15 @@ async function main() {
       break;
     }
     const { result, failure } = await tracedRun(next.scenario, next.run, model, pacer);
-    results.push(result);
+    const saved: SavedResult = result;
+    results.push(saved);
     save(results); // After every run, so nothing is lost if a later one fails.
     print(result);
+
+    await Sentry.flush(15_000);
+    saved.tracing = checkTracing(result);
+    save(results);
+    printTracing(result, saved.tracing);
     if (isRateLimit(failure)) {
       console.log('Stopped: rate limit (429). Run again later to continue.');
       break;
@@ -44,7 +52,16 @@ async function main() {
   }
 
   const flushed = await Sentry.close(15_000);
-  console.log(`\nSentry: flushed=${flushed}, replies by status=${JSON.stringify(sentryReplies)}`);
+  console.log(`\nSentry: flushed=${flushed}, failed sends=${failedSendCount()}`);
+}
+
+function printTracing(r: Result, tracing: ReturnType<typeof checkTracing>) {
+  const toolCalls = r.steps.reduce((sum, step) => sum + step.tools.length, 0);
+  console.log(
+    `  Spans accepted by Sentry: ${tracing.modelSpans} of ${r.modelRequests} model calls, ` +
+      `${tracing.toolSpans} of ${toolCalls} tool calls` +
+      (tracing.complete ? '' : ' - INCOMPLETE TRACE'),
+  );
 }
 
 function print(r: Result) {

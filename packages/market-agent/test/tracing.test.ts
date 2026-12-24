@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { MIN_GAP_MS, Pacer } from '../src/request-meter.ts';
+import { deliveredSpans } from '../src/sentry-transport.ts';
 import type { Result } from '../src/traced-run.ts';
 import { scriptedModel } from './mock-model.ts';
 
@@ -89,6 +90,23 @@ test('a run sends one agent span, and every model and tool call once', () => {
   const modelCalls = byOp(clean, 'gen_ai.generate_content');
   assert.equal(modelCalls.length, 4);
   for (const span of modelCalls) assert.equal(value(span, 'gen_ai.usage.input_tokens'), 10);
+});
+
+test('model and tool spans received match the run report, for good and failed runs', async () => {
+  const { checkTracing } = await import('../src/traced-run.ts');
+  for (const result of [clean, failed]) {
+    const toolCalls = result.steps.flatMap((step) => step.tools).length;
+    assert.equal(byOp(result, 'gen_ai.generate_content').length, result.modelRequests);
+    assert.equal(byOp(result, 'gen_ai.execute_tool').length, toolCalls);
+    assert.deepEqual(checkTracing(result), {
+      modelSpans: result.modelRequests,
+      toolSpans: toolCalls,
+      complete: true,
+    });
+  }
+  // The same report without its spans must be flagged.
+  assert.equal(checkTracing({ ...clean, traceId: 'lost' }).complete, false);
+  assert.equal(deliveredSpans('lost', 'agent.run'), 0);
 });
 
 test('every AI span carries the conversation, scenario, version and agent name', () => {

@@ -6,6 +6,7 @@ import { LIMITS } from './limits.ts';
 import { type Pacer, RequestMeter } from './request-meter.ts';
 import { SCENARIOS, type Scenario } from './scenarios.ts';
 import { scoreRun } from './score.ts';
+import { deliveredSpans } from './sentry-transport.ts';
 import { SimulatedMarket } from './simulated-market.ts';
 import { Wallet } from './wallet.ts';
 
@@ -103,6 +104,26 @@ export async function tracedRun(
       });
     }),
   );
+}
+
+/**
+ * Compares the spans Sentry accepted with the run's own counts. Call after a flush.
+ * A 2xx reply means Sentry received them. It does not prove they were stored.
+ */
+export function checkTracing(result: Result) {
+  const count = (op: string) => deliveredSpans(result.traceId, op);
+  const modelSpans = count('gen_ai.generate_content');
+  const toolSpans = count('gen_ai.execute_tool');
+  const toolCalls = result.steps.reduce((sum, step) => sum + step.tools.length, 0);
+  return {
+    modelSpans,
+    toolSpans,
+    complete:
+      modelSpans === result.modelRequests &&
+      toolSpans === toolCalls &&
+      count('gen_ai.invoke_agent') === 1 &&
+      count('agent.run') === 1,
+  };
 }
 
 /** Kept short: provider messages can hold account details, so they are not saved. */
