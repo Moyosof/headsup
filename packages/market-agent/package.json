@@ -10,7 +10,9 @@
     "start": "tsx --import ./src/load-env.ts src/run.ts",
     "experiment": "tsx --import ./src/instrument.ts src/experiment.ts",
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "demo": "tsx demo/server.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.128",
@@ -21,6 +23,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.20.8",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"

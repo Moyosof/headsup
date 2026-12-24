@@ -10,8 +10,11 @@ npm install
 npm test                                    # no API key needed
 cp packages/market-agent/.env.example packages/market-agent/.env   # then fill it in
 npm start -w packages/market-agent          # one real run, uses model tokens
+npm run demo -w packages/market-agent       # view saved runs at http://localhost:4173
 ```
 
+- `npm run test:e2e -w packages/market-agent`: browser tests of that page, in a window you can watch.
+  First time: `npx playwright install chromium` and `sudo npx playwright install-deps chromium`.
 - `EXPERIMENT.md`: the baseline experiment, planned before it was run.
 - `npm run experiment -w packages/market-agent -- --limit 1`: the next planned run, traced in Sentry.
   Needs `SENTRY_DSN`.
