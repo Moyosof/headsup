@@ -32,3 +32,8 @@ export function nextRun(done: readonly Attempt[]): { scenario: Scenario; run: nu
   }
   return undefined;
 }
+
+/** Three errored runs in a row suggest the provider is down, so stop and ask a person. */
+export function shouldPause(done: readonly Attempt[]): boolean {
+  return done.length >= 3 && done.slice(-3).every((attempt) => attempt.outcome === 'errored');
+}

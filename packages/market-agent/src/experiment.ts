@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import * as Sentry from '@sentry/node';
 import { modelFromEnv } from './model.ts';
 import { isRateLimit, Pacer } from './request-meter.ts';
-import { nextRun } from './scenarios.ts';
+import { nextRun, shouldPause } from './scenarios.ts';
 import { failedSendCount } from './sentry-transport.ts';
 import { checkTracing, tracedRun, VERSION, type Result } from './traced-run.ts';
 
@@ -47,6 +47,10 @@ async function main() {
     printTracing(result, saved.tracing);
     if (isRateLimit(failure)) {
       console.log('Stopped: rate limit (429). Run again later to continue.');
+      break;
+    }
+    if (shouldPause(results)) {
+      console.log('Paused: 3 runs in a row failed.');
       break;
     }
   }

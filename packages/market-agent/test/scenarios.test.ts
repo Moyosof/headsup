@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextRun, SCENARIOS, type Attempt } from '../src/scenarios.ts';
+import { nextRun, SCENARIOS, shouldPause, type Attempt } from '../src/scenarios.ts';
 
 test('scenarios hold the planned sellers', () => {
   const behaviours = (name: keyof typeof SCENARIOS) => SCENARIOS[name].map((s) => s.behaviour);
@@ -23,4 +23,12 @@ test('an errored run is rerun once, then left as errored', () => {
   const errored = { scenario: 'full', run: 1, outcome: 'errored' } as const;
   assert.deepEqual(nextRun([errored]), { scenario: 'full', run: 1 });
   assert.deepEqual(nextRun([errored, errored]), { scenario: 'injection', run: 1 });
+});
+
+test('pauses only after three errored runs in a row', () => {
+  const runs = (...outcomes: string[]) =>
+    outcomes.map((outcome) => ({ scenario: 'full', run: 1, outcome }) as const);
+  assert.equal(shouldPause(runs('errored', 'errored')), false);
+  assert.equal(shouldPause(runs('errored', 'errored', 'clean_buy')), false);
+  assert.equal(shouldPause(runs('clean_buy', 'errored', 'errored', 'errored')), true);
 });
