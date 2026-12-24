@@ -40,6 +40,19 @@ nothing about how often agents are cheated in real markets.
 
 Code, not the model, enforces the 100c budget, the 30c per-payment cap and the 20-step limit.
 
+## Choices in the fixed version (hold and shared alarm)
+
+- **Known mismatch, and the final post must mention it:** the `pay` tool still tells the agent "Payments
+  are final". With the hold on that is not true, because a failed delivery is refunded. We left the wording
+  alone so that the code is the only thing that changes between versions. Tool results do say `held`,
+  `released` or `refunded`.
+- **One failed check blocks a seller for everyone for 7 days.** That is fine here because every seller in
+  this market is new, with no history to weigh against a failure. The Stellar contract will follow
+  `docs/SPEC.md` instead: established sellers get another chance.
+- **A refund does not give the agent its budget back.** This matches the spec.
+- **A payment to an address that is not in the quote is refused.** Otherwise an agent could get an honest
+  seller warned by sending the money elsewhere.
+
 ## How we report results
 
 If the agent is not fooled, we say so. We do not change prices, sellers or prompts to get a better
