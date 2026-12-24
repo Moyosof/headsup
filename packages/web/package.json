@@ -1,0 +1,21 @@
+{
+  "name": "@headsup/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Static dashboard.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@headsup/sdk": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}

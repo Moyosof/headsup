@@ -1,0 +1,22 @@
+{
+  "name": "@headsup/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Heads Up client for the guard, escrow and alarm contracts.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}

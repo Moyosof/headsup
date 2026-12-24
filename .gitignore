@@ -7,3 +7,18 @@ dist/
 *.log
 test-results/
 playwright-report/
+
+# Keys and Stellar identities
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+id_rsa*
+id_ed25519*
+.stellar/
+.soroban/
+identity/
+
+# Written by soroban-sdk when tests run
+test_snapshots/
