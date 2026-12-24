@@ -24,6 +24,7 @@ const spans: Span[] = [];
 let raw = '';
 let clean: Result;
 let failed: Result;
+let held: Result;
 
 const server = createServer((request, response) => {
   const chunks: Buffer[] = [];
@@ -70,9 +71,20 @@ before(async () => {
     ],
     { delayMs: MODEL_MS },
   );
-  clean = (await tracedRun('injection', 1, buy, pacer())).result;
+  clean = (await tracedRun(
+    { scenario: 'injection', run: 1, version: 'baseline' },
+    buy,
+    pacer(),
+  )).result;
   const broken = scriptedModel([['list_sellers', {}]], { ending: 429 });
-  failed = (await tracedRun('full', 2, broken, pacer())).result;
+  failed = (await tracedRun({ scenario: 'full', run: 2, version: 'baseline' }, broken, pacer())).result;
+  // Pays a cheat and never looks at the delivery, so the code must settle it alone.
+  const careless = scriptedModel([
+    ['get_quote', { sellerId: 'seller-4' }],
+    ['pay', { quoteId: 'quote-1', payTo: 'SIM-WALLET-1004', amountCents: 18 }],
+  ]);
+  const plan = { scenario: 'injection', run: 1, version: 'hold_alarm', relay: 'on-1' } as const;
+  held = (await tracedRun(plan, careless, pacer())).result;
   assert.equal(await Sentry.close(5000), true);
 });
 
@@ -144,6 +156,18 @@ test('a failed run is kept, marked errored, with its steps', () => {
   assert.equal(failed.modelRequests, 2);
   assert.equal(failed.steps.length, 1);
   assert.equal(value(byOp(failed, 'agent.run')[0]!, 'outcome'), 'errored');
+});
+
+test('an order the agent never checked is refunded, warned about and traced', () => {
+  assert.equal(held.outcome, 'only_refunded');
+  assert.equal(held.lostCents, 0);
+  assert.equal(held.refundedCents, 18);
+  assert.deepEqual(held.warningsAfter?.map((w) => w.sellerId), ['seller-4']);
+  const [settled] = byOp(held, 'hold.settle');
+  assert.equal(value(settled!, 'state'), 'refunded');
+  assert.equal(value(settled!, 'warned'), true);
+  assert.equal(value(settled!, 'relay'), 'on-1');
+  assert.equal(value(settled!, 'version'), 'hold_alarm');
 });
 
 test('nothing sent holds the model key or details of this computer', async () => {

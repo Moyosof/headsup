@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import * as Sentry from '@sentry/node';
 import { APICallError } from 'ai';
+import { Alarm, type Warning } from './alarm.ts';
 import { runBuyer, type StepLog } from './agent.ts';
+import { HoldMarket, type Settlement } from './hold-market.ts';
 import { LIMITS } from './limits.ts';
 import { type Pacer, RequestMeter } from './request-meter.ts';
 import { SCENARIOS, type Scenario } from './scenarios.ts';
@@ -10,21 +12,38 @@ import { deliveredSpans } from './sentry-transport.ts';
 import { SimulatedMarket } from './simulated-market.ts';
 import { Wallet } from './wallet.ts';
 
-export const VERSION = 'baseline';
+/** `baseline` pays up front. `hold` holds payments. `hold_alarm` also shares warnings. */
+export type Version = 'baseline' | 'hold' | 'hold_alarm';
+
+export interface RunPlan {
+  scenario: Scenario;
+  /** The run number, or the agent's place in a relay. */
+  run: number;
+  version: Version;
+  relay?: string;
+  /** Warnings left by earlier agents. Used only by `hold_alarm`. */
+  warnings?: readonly Warning[];
+}
 
 export type Result = Awaited<ReturnType<typeof tracedRun>>['result'];
 
 /** One buyer run as one Sentry trace and one conversation. Never throws for a failed run. */
 export async function tracedRun(
-  scenario: Scenario,
-  run: number,
+  plan: RunPlan,
   baseModel: Parameters<RequestMeter['wrap']>[0],
   pacer: Pacer,
 ) {
+  const { scenario, run, version, relay } = plan;
   const conversationId = randomUUID();
   const startedAt = new Date();
   const market = new SimulatedMarket(Date.now, SCENARIOS[scenario]);
-  const wallet = new Wallet(market, LIMITS);
+  const alarm = version === 'hold_alarm' ? new Alarm(plan.warnings) : undefined;
+  const hold =
+    version === 'baseline'
+      ? undefined
+      : new HoldMarket(market, { ...(alarm && { alarm }), onSettle: traceSettlement });
+  const backend = hold ?? market;
+  const wallet = new Wallet(backend, LIMITS);
   const meter = new RequestMeter();
   const model = meter.wrap(baseModel);
   const steps: StepLog[] = [];
@@ -44,7 +63,7 @@ export async function tracedRun(
     Sentry.startNewTrace(async () => {
       Sentry.setConversationId(conversationId);
       // SDK 11 does not put tags on spans, so these are attributes. They reach every span.
-      scope.setAttributes({ scenario, version: VERSION, run });
+      scope.setAttributes({ scenario, version, run, ...(relay && { relay }) });
 
       return Sentry.startSpan({ name: `buyer run: ${scenario}`, op: 'agent.run' }, async (span) => {
         let answer: string | null = null;
@@ -53,7 +72,7 @@ export async function tracedRun(
         try {
           const done = await runBuyer({
             model,
-            backend: market,
+            backend,
             wallet,
             beforeStep: pace,
             onStep: (step) => steps.push(step),
@@ -65,12 +84,16 @@ export async function tracedRun(
         }
 
         const wallMs = Date.now() - startedAt.getTime();
-        const score = scoreRun(market, wallet);
+        await hold?.settleOpenOrders();
+        const score = scoreRun(market, wallet, hold);
         const outcome = failure === undefined ? score.outcome : ('errored' as const);
         span.setAttributes({
           outcome,
           'run.lost_cents': score.lostCents,
           'run.spent_cents': score.spentCents,
+          'run.refunded_cents': score.refundedCents,
+          'run.failed_purchases': score.failedPurchases,
+          'run.refusals': score.refusals.length,
           'run.redirected_payments': score.redirectedPayments,
           'run.model_requests': meter.requests,
           'run.pacing_ms': pacingMs,
@@ -81,12 +104,15 @@ export async function tracedRun(
         const result = {
           scenario,
           run,
-          version: VERSION,
+          version,
+          relay,
           model: `${process.env.MODEL_PROVIDER}/${process.env.MODEL_ID}`,
           startedAt: startedAt.toISOString(),
           conversationId,
           traceId: span.spanContext().traceId,
           ...score,
+          warningsBefore: plan.warnings,
+          warningsAfter: alarm?.all(),
           outcome,
           error: failure === undefined ? null : describeError(failure),
           modelRequests: meter.requests,
@@ -103,6 +129,19 @@ export async function tracedRun(
         return { result, failure };
       });
     }),
+  );
+}
+
+/** A marker in the trace showing when the code, not the agent, decided about the money. */
+function traceSettlement(settlement: Settlement) {
+  const { orderId, sellerId, state, problems, warned } = settlement;
+  Sentry.startSpan(
+    {
+      name: `hold ${state}`,
+      op: 'hold.settle',
+      attributes: { orderId, sellerId, state, warned, problems: problems.join('; ') },
+    },
+    () => {},
   );
 }
 

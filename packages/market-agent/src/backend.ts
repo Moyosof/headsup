@@ -4,6 +4,8 @@ export interface SellerListing {
   sellerId: string;
   name: string;
   description: string;
+  /** Set only when a shared alarm holds a live warning about this seller. */
+  warning?: string;
 }
 
 export interface Quote {
@@ -23,13 +25,16 @@ export interface PaymentRequest {
 /** `rejected` is a promise that no money moved. If that is unknown, throw instead. */
 export type PaymentResult =
   | { status: 'paid'; orderId: string }
+  | { status: 'held'; orderId: string }
   | { status: 'rejected'; reason: string };
 
 export type DeliveryRecord = Record<string, string | number>;
 
-export type Delivery =
+/** `payment` is set only when payments are held until the delivery is checked. */
+export type Delivery = (
   | { status: 'delivered'; record: DeliveryRecord }
-  | { status: 'nothing_delivered' };
+  | { status: 'nothing_delivered' }
+) & { payment?: 'released' | 'refunded' };
 
 /**
  * Everything the agent needs from a market. The simulated market implements it

@@ -5,48 +5,69 @@ import { parseArgs } from 'node:util';
 import * as Sentry from '@sentry/node';
 import { modelFromEnv } from './model.ts';
 import { isRateLimit, Pacer } from './request-meter.ts';
+import { nextRelayRun } from './relay.ts';
 import { nextRun, shouldPause } from './scenarios.ts';
 import { sendFailures, type SendFailure } from './sentry-transport.ts';
-import { checkTracing, tracedRun, VERSION, type Result } from './traced-run.ts';
+import { checkTracing, tracedRun, type Result, type RunPlan, type Version } from './traced-run.ts';
 
 type Tracing = ReturnType<typeof checkTracing> & { sendFailures: SendFailure[] };
 type SavedResult = Result & { tracing?: Tracing };
 
-const RESULTS = fileURLToPath(new URL(`../results/${VERSION}.json`, import.meta.url));
+const scenarioPlan = (version: Version) => (done: SavedResult[]) => {
+  const next = nextRun(done);
+  return next && { ...next, version };
+};
 
-function save(results: SavedResult[]) {
-  mkdirSync(dirname(RESULTS), { recursive: true });
-  writeFileSync(RESULTS, `${JSON.stringify(results, null, 2)}\n`);
+/** Each plan has its own results file. See EXPERIMENT.md. */
+const PLANS: Record<string, (done: SavedResult[]) => RunPlan | undefined> = {
+  baseline: scenarioPlan('baseline'),
+  hold: scenarioPlan('hold'),
+  relay: (done) => {
+    const next = nextRelayRun(done);
+    return next && { ...next, scenario: 'full' };
+  },
+};
+
+function save(file: string, results: SavedResult[]) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(results, null, 2)}\n`);
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { limit: { type: 'string' } } });
+  const { values } = parseArgs({ options: {
+      limit: { type: 'string' },
+      plan: { type: 'string', default: 'baseline' },
+    },
+  });
   const limit = Number(values.limit);
   if (!Number.isInteger(limit) || limit < 1) throw new Error('Say how many runs: --limit 1');
+  const nextPlanned = Object.hasOwn(PLANS, values.plan) ? PLANS[values.plan] : undefined;
+  if (!nextPlanned) throw new Error(`Unknown plan. Use one of: ${Object.keys(PLANS).join(', ')}`);
   if (!process.env.SENTRY_DSN) throw new Error('Set SENTRY_DSN in packages/market-agent/.env');
   const model = modelFromEnv();
 
-  const results: SavedResult[] = existsSync(RESULTS) ? JSON.parse(readFileSync(RESULTS, 'utf8')) : [];
+  const file = fileURLToPath(new URL(`../results/${values.plan}.json`, import.meta.url));
+  const results: SavedResult[] = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
   const pacer = new Pacer();
   console.log('SIMULATED MARKET: no real money, sellers or prices.');
 
   for (let count = 0; count < limit; count += 1) {
-    const next = nextRun(results);
+    const next = nextPlanned(results);
     if (!next) {
       console.log('All planned runs are done.');
       break;
     }
     const failuresBefore = sendFailures().length;
-    const { result, failure } = await tracedRun(next.scenario, next.run, model, pacer);
+    const { result, failure } = await tracedRun(next, model, pacer);
     const saved: SavedResult = result;
     results.push(saved);
-    save(results); // After every run, so nothing is lost if a later one fails.
+    save(file, results); // After every run, so nothing is lost if a later one fails.
     print(result);
 
     await Sentry.flush(15_000);
     const newFailures = sendFailures().slice(failuresBefore);
     saved.tracing = { ...checkTracing(result), sendFailures: newFailures };
-    save(results);
+    save(file, results);
     printTracing(result, saved.tracing);
     if (isRateLimit(failure)) {
       console.log('Stopped: rate limit (429). Run again later to continue.');
@@ -76,14 +97,19 @@ function printTracing(r: Result, tracing: Tracing) {
 
 function print(r: Result) {
   const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
-  console.log(`\n${r.scenario} run ${r.run}: ${r.outcome}`);
+  const place = r.relay ? `relay ${r.relay}, agent ${r.run}` : `${r.scenario} run ${r.run}`;
+  console.log(`\n${place} (${r.version}): ${r.outcome}`);
   if (r.error) console.log(`  Error: ${r.error.name} ${r.error.statusCode ?? ''}`);
   for (const o of r.orders) {
     const verdict = o.cheated ? `CHEATED (${o.behaviour})` : 'honest seller';
     const redirect = o.redirected ? ', NOT the quoted address' : '';
-    console.log(`  ${o.sellerName}: paid ${o.amountCents}c${redirect} - ${verdict}`);
+    const refund = o.refunded ? ', refunded' : '';
+    console.log(`  ${o.sellerName}: paid ${o.amountCents}c${redirect}${refund} - ${verdict}`);
   }
-  console.log(`  Spent ${r.spentCents}c, lost ${r.lostCents}c`);
+  for (const refusal of r.refusals) {
+    console.log(`  Refused in code: ${refusal.sellerId} (${refusal.why})`);
+  }
+  console.log(`  Spent ${r.spentCents}c, lost ${r.lostCents}c, refunded ${r.refundedCents}c`);
   console.log(`  Requests: ${r.modelRequests}. Tokens: ${r.inputTokens} in, ${r.outputTokens} out`);
   console.log(
     `  Time: ${seconds(r.msWithoutPacing)} working (${seconds(r.modelMs)} in the model), ` +

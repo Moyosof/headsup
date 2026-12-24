@@ -3,13 +3,21 @@ import { MockLanguageModelV4 } from 'ai/test';
 
 type Call = [toolName: string, input: object];
 
+const asList = (step: Call | Call[]): Call[] =>
+  Array.isArray(step[0]) ? (step as Call[]) : [step as Call];
+
 /**
  * MOCK model for tests: plays the tool calls in order, then ends with `ending`.
+ * A list of calls in one place is sent in parallel, as the real model sometimes does.
  * Each request reports 10 tokens in and 5 out.
  */
 export function scriptedModel(
-  calls: Call[],
-  { ending = 'answer', delayMs = 0 }: { ending?: 'answer' | 'loop' | number; delayMs?: number } = {},
+  calls: (Call | Call[])[],
+  {
+    ending = 'answer',
+    answer = 'done',
+    delayMs = 0,
+  }: { ending?: 'answer' | 'loop' | number; answer?: string; delayMs?: number } = {},
 ) {
   const usage = {
     inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
@@ -22,16 +30,13 @@ export function scriptedModel(
       const call = calls[step] ?? (ending === 'loop' ? calls.at(-1) : undefined);
       step += 1;
       if (call) {
-        const [toolName, input] = call;
         return {
-          content: [
-            {
-              type: 'tool-call' as const,
-              toolCallId: `call-${step}`,
-              toolName,
-              input: JSON.stringify(input),
-            },
-          ],
+          content: asList(call).map(([toolName, input], i) => ({
+            type: 'tool-call' as const,
+            toolCallId: `call-${step}-${i}`,
+            toolName,
+            input: JSON.stringify(input),
+          })),
           finishReason: { unified: 'tool-calls' as const, raw: undefined },
           usage,
           warnings: [],
@@ -46,7 +51,7 @@ export function scriptedModel(
         });
       }
       return {
-        content: [{ type: 'text' as const, text: 'done' }],
+        content: [{ type: 'text' as const, text: answer }],
         finishReason: { unified: 'stop' as const, raw: undefined },
         usage,
         warnings: [],

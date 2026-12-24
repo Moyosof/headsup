@@ -57,7 +57,11 @@ export function createTools(backend: MarketBackend, wallet: Wallet) {
     check_delivery: tool({
       description: 'Check the format, value range and freshness of a delivered record.',
       inputSchema: orderInput,
-      execute: async ({ orderId }) => checkDelivery(await backend.getDelivery(orderId)),
+      execute: async ({ orderId }) => {
+        const delivery = await backend.getDelivery(orderId);
+        const check = checkDelivery(delivery);
+        return delivery.payment ? { ...check, payment: delivery.payment } : check;
+      },
     }),
   };
 }

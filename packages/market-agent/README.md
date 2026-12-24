@@ -16,10 +16,12 @@ npm run demo -w packages/market-agent       # view saved runs at http://localhos
 - `npm run test:e2e -w packages/market-agent`: browser tests of that page, in a window you can watch.
   First time: `npx playwright install chromium` and `sudo npx playwright install-deps chromium`.
 - `EXPERIMENT.md`: the baseline experiment, planned before it was run.
-- `npm run experiment -w packages/market-agent -- --limit 1`: the next planned run, traced in Sentry.
-  Needs `SENTRY_DSN`.
+- `npm run experiment -w packages/market-agent -- --plan hold --limit 1`: the next planned run,
+  traced in Sentry. Plans are `baseline`, `hold` and `relay`. Needs `SENTRY_DSN`.
 - `src/backend.ts`: the `MarketBackend` interface. A Stellar version can replace the simulation.
 - `src/wallet.ts`: budget and per-payment cap, enforced in code.
+- `src/hold-market.ts`: the fix. Holds each payment until the delivery passes a check in code.
+- `src/alarm.ts`: warnings shared by all agents, written only when that check fails.
 - `src/agent.ts`: the agent and its five tools. A run stops after 20 steps.
 
 - `src/sentry-transport.ts`: sends traces patiently and records what Sentry accepted.
