@@ -27,6 +27,7 @@ Existing work we respect and must credit:
 
 ## 3. Fairness to honest sellers
 - Strikes come only from facts the contract saw: accepted, then no valid delivery on time. Never from opinion.
+- **Lesson from our own agent test (simulated market).** In injection run 3 of the baseline, the agent bought from both sellers. ClearRate, the cheat, delivered nothing. Northwind Prices, the honest seller, delivered a valid record. The agent's final answer swapped them and blamed Northwind for ClearRate's failure. If agents could report sellers, an honest one would have been marked. That is why only the contract may record a strike. Source: `packages/market-agent/results/baseline.json`.
 - A seller must have signed the exact terms first, so a buyer cannot trap one with impossible rules.
 - Bad deliveries can be retried before the deadline.
 - One miss does not block an established seller. It becomes amber, with smaller limits.
