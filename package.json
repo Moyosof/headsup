@@ -2,9 +2,17 @@
   "name": "headsup",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12" },
-  "workspaces": ["packages/*"],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
+    "demo": "tsx packages/demo/src/demo.ts",
+    "verify": "tsx packages/demo/src/verify.ts",
+    "keeper": "tsx packages/keeper/src/main.ts",
+    "seller": "tsx packages/seller/src/main.ts",
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }

@@ -1,0 +1,417 @@
+{
+  "note": "A real run on Stellar testnet with free test money. The sellers are ours and the prices in the records are made up.",
+  "network": "testnet",
+  "startedAt": "2026-12-25T20:57:57.512Z",
+  "seconds": 205,
+  "alarm": "CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G",
+  "escrow": "CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72",
+  "strikeTtlSecs": 604800,
+  "guards": [
+    {
+      "name": "Agent 1",
+      "address": "CBZY2ODVOKMBSJNBOB7ZHUWX4GZSU46RWQW6RUG35HGTKDR2Y2CQB3WF",
+      "agent": "GB2PFYHZRWNZ5QXFSVACI4Q4U3LWVLENB2EMQL47O5EUYXELT7HPWOT2",
+      "before": "50000000",
+      "after": "50000000"
+    },
+    {
+      "name": "Agent 2",
+      "address": "CDUUHKDR5IAYXVDRRVDZNXDRIYYY35IVJ5OE573NYGEJ6SIVQ7CCQQQ5",
+      "agent": "GD7AAM4WAHGNDPPQF7LQEOF73URTCZ52EUAULOIH5XHYQ3WAITJN56ZY",
+      "before": "50000000",
+      "after": "50000000"
+    },
+    {
+      "name": "Agent 3",
+      "address": "CCZABQFFEZ4YZRM6EJ5ROQQ4KUXGBIBPRXWED5JJBGEAUCU7UA2SFASG",
+      "agent": "GCYFMHCQOCCWORSKVH6W5JMZH4Y5EVLIMDET4JYAR3LUT3ZQ4T3Z37QQ",
+      "before": "50000000",
+      "after": "49000000"
+    },
+    {
+      "name": "Agent 4",
+      "address": "CB35MKQASSHA3J4IXWTIQNPTM7GTA7Z5CFXIGBDHYGUXWXVCOBZ6VZBC",
+      "agent": "GAXKMIXRHMPWME53NAHUKQJO3E2A7IJMQVU6ACMQI3SX6B4QYZQ3S7UQ",
+      "before": "50000000",
+      "after": "50000000"
+    },
+    {
+      "name": "Agent 5",
+      "address": "CADCQTLIUPONSGE3M7A4GWGVJ7M2KTLVHP3AYIRVCGQS7J66VKAEZCRU",
+      "agent": "GC3FSNJFWWL2YCMDLCKMMD3HQD4XCCQYSTU23DSE6I5U7RGRFDBUTO6T",
+      "before": "50000000",
+      "after": "50000000"
+    }
+  ],
+  "sellers": [
+    {
+      "name": "Faulty seller",
+      "address": "GAO5KRO4TLU3R5E3KZNLUWH2UXZV7P5S64IR6DODH5KPXZGE6JQEYM5H",
+      "earned": "0"
+    },
+    {
+      "name": "Honest seller",
+      "address": "GCEUYYBU6QQJJLUCAJFN2BVMXY7NK33MIH7YXUGQPM3G6FZDTHLDLWSW",
+      "earned": "1000000"
+    }
+  ],
+  "strikeAt": 1798232369,
+  "orders": [
+    {
+      "id": "4",
+      "guard": "CBZY2ODVOKMBSJNBOB7ZHUWX4GZSU46RWQW6RUG35HGTKDR2Y2CQB3WF",
+      "seller": "GAO5KRO4TLU3R5E3KZNLUWH2UXZV7P5S64IR6DODH5KPXZGE6JQEYM5H",
+      "finalState": "Failed"
+    },
+    {
+      "id": "5",
+      "guard": "CDUUHKDR5IAYXVDRRVDZNXDRIYYY35IVJ5OE573NYGEJ6SIVQ7CCQQQ5",
+      "seller": "GCEUYYBU6QQJJLUCAJFN2BVMXY7NK33MIH7YXUGQPM3G6FZDTHLDLWSW",
+      "finalState": "Cured"
+    },
+    {
+      "id": "6",
+      "guard": "CCZABQFFEZ4YZRM6EJ5ROQQ4KUXGBIBPRXWED5JJBGEAUCU7UA2SFASG",
+      "seller": "GCEUYYBU6QQJJLUCAJFN2BVMXY7NK33MIH7YXUGQPM3G6FZDTHLDLWSW",
+      "finalState": "Delivered"
+    }
+  ],
+  "records": [
+    {
+      "escrow": "CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72",
+      "orderId": "5",
+      "how": "cured",
+      "record": {
+        "at": {
+          "Int": "1798232444"
+        },
+        "price": {
+          "Int": "1234"
+        }
+      },
+      "tx": "de582d13199b295007bef00329a98e9322520e50c89e01ac675ad0724a656750",
+      "ledger": 6441759
+    },
+    {
+      "escrow": "CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72",
+      "orderId": "6",
+      "how": "delivered",
+      "record": {
+        "at": {
+          "Int": "1798232459"
+        },
+        "price": {
+          "Int": "1234"
+        }
+      },
+      "tx": "1e5e63944d532a11c663fac7267ef809691b22001e08ae004d3b4e3ed60edf86",
+      "ledger": 6441762
+    }
+  ],
+  "steps": [
+    {
+      "act": "Setup",
+      "what": "Accounts funded",
+      "tx": "2a1685adbbaf8985c78bdc409b05d1e252122aab67068052e94752a27d9294d2",
+      "ledger": 6441726,
+      "fee": "1300",
+      "paidBy": "GBI4QFO222DRDENW2CLBHHQTNPLAFQHQEDSK2SJZSOW5LU5ODZH6HPXD"
+    },
+    {
+      "act": "Setup",
+      "what": "Agent 3's guard created: CCZABQFFEZ4YZRM6EJ5ROQQ4KUXGBIBPRXWED5JJBGEAUCU7UA2SFASG",
+      "tx": "a1881fb6680fb852094a8cdc7818ada96e9f5168ab10a9c2bd76e333c20325e4",
+      "ledger": 6441727,
+      "fee": "104256",
+      "paidBy": "GBJQ72BCCIT5T6PJKHGH3WRVUUWOLSSU6BFX7RZN4L5ETP3MG76QVBQM"
+    },
+    {
+      "act": "Setup",
+      "what": "Agent 2's guard created: CDUUHKDR5IAYXVDRRVDZNXDRIYYY35IVJ5OE573NYGEJ6SIVQ7CCQQQ5",
+      "tx": "10e652adeb42c9865f7e2aaff3db1f3aa1d0fa8b555cef82218f3dd4df902359",
+      "ledger": 6441727,
+      "fee": "104256",
+      "paidBy": "GDNE5UWM2BCPUZX27J2DBJCQFXPOMXULLTZ5I2CA5JVR44NKYMOFGMBB"
+    },
+    {
+      "act": "Setup",
+      "what": "Agent 4's guard created: CB35MKQASSHA3J4IXWTIQNPTM7GTA7Z5CFXIGBDHYGUXWXVCOBZ6VZBC",
+      "tx": "8cd458908d18515b86ad756c1b952c6be38096c9cd1547e07ae75eb45ddbd3b7",
+      "ledger": 6441727,
+      "fee": "104256",
+      "paidBy": "GB2SLOXWXJBP2AQKZCCC3VHHRM4W7G773R3ZDUGU6EI73RPGEDOWJSRV"
+    },
+    {
+      "act": "Setup",
+      "what": "Agent 1's guard created: CBZY2ODVOKMBSJNBOB7ZHUWX4GZSU46RWQW6RUG35HGTKDR2Y2CQB3WF",
+      "tx": "f87f639488be741c27232ba4fb25649b602421f10004ee19cb481c7b05a721b9",
+      "ledger": 6441727,
+      "fee": "104256",
+      "paidBy": "GBURWOVHFHDTO6SCMAB3BKWRLBWIEMQOHGDJPI2VSX5SDRG7PO4PB44H"
+    },
+    {
+      "act": "Setup",
+      "what": "Agent 3's guard given 5.0000000 XLM",
+      "tx": "2de6d573131314797e1a4f256e994ab2fc2a7a6d78ca33c6a77548c00c6bf9ce",
+      "ledger": 6441728,
+      "fee": "100909",
+      "paidBy": "GBJQ72BCCIT5T6PJKHGH3WRVUUWOLSSU6BFX7RZN4L5ETP3MG76QVBQM"
+    },
+    {
+      "act": "Setup",
+      "what": "Agent 1's guard given 5.0000000 XLM",
+      "tx": "960ba8138e883bac8c1ebe79c90787708ca16c99949cf1e4330a490cb25a2fcd",
+      "ledger": 6441728,
+      "fee": "100909",
+      "paidBy": "GBURWOVHFHDTO6SCMAB3BKWRLBWIEMQOHGDJPI2VSX5SDRG7PO4PB44H"
+    },
+    {
+      "act": "Setup",
+      "what": "Agent 5's guard created: CADCQTLIUPONSGE3M7A4GWGVJ7M2KTLVHP3AYIRVCGQS7J66VKAEZCRU",
+      "tx": "b644847ec2f7dd2c15f238c499b950f331617c76e48036c483ffc6c376883f2d",
+      "ledger": 6441728,
+      "fee": "104256",
+      "paidBy": "GB5WBT6JV6OAVN652LXZSS3BJPM56TFSEED3HNGK4S6K3XOX43OSMJQU"
+    },
+    {
+      "act": "Setup",
+      "what": "Agent 2's guard given 5.0000000 XLM",
+      "tx": "a9e0bcc811d08a1fa8335cd951892fca1cbcbcde66c71a2c026000c3eebf7dea",
+      "ledger": 6441728,
+      "fee": "100909",
+      "paidBy": "GDNE5UWM2BCPUZX27J2DBJCQFXPOMXULLTZ5I2CA5JVR44NKYMOFGMBB"
+    },
+    {
+      "act": "Setup",
+      "what": "Agent 4's guard given 5.0000000 XLM",
+      "tx": "d2743902a27a33b1129a8bbf4a764a33e3b666fd89211e3a70eac4726adf6fcd",
+      "ledger": 6441728,
+      "fee": "100909",
+      "paidBy": "GB2SLOXWXJBP2AQKZCCC3VHHRM4W7G773R3ZDUGU6EI73RPGEDOWJSRV"
+    },
+    {
+      "act": "Setup",
+      "what": "Agent 5's guard given 5.0000000 XLM",
+      "tx": "8b191c36cf8dce4b3833a17c94c098b01b3f8c2b5d917c86634427048e0e1c9b",
+      "ledger": 6441729,
+      "fee": "100909",
+      "paidBy": "GB5WBT6JV6OAVN652LXZSS3BJPM56TFSEED3HNGK4S6K3XOX43OSMJQU"
+    },
+    {
+      "act": "Act 1",
+      "what": "Agent 1 buys for 0.1000000 XLM. The money is held as order 4",
+      "tx": "0bd9eea43306283fbc40cd9a004f55b59bcd9ef802e27aa852e7b54f4d6655ff",
+      "ledger": 6441730,
+      "fee": "96535",
+      "paidBy": "GB2PFYHZRWNZ5QXFSVACI4Q4U3LWVLENB2EMQL47O5EUYXELT7HPWOT2",
+      "call": {
+        "contract": "CBZY2ODVOKMBSJNBOB7ZHUWX4GZSU46RWQW6RUG35HGTKDR2Y2CQB3WF",
+        "fn": "buy",
+        "answer": "Held(4)"
+      }
+    },
+    {
+      "act": "Act 1",
+      "what": "Faulty seller accepts order 4",
+      "tx": "af138e514eca10c5de3cd556c34acd6df3e619bd9269bfcda60fe654b2c31416",
+      "ledger": 6441731,
+      "fee": "4335",
+      "paidBy": "GAO5KRO4TLU3R5E3KZNLUWH2UXZV7P5S64IR6DODH5KPXZGE6JQEYM5H",
+      "call": {
+        "contract": "CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72",
+        "fn": "accept",
+        "answer": "accepted"
+      }
+    },
+    {
+      "act": "Act 1",
+      "what": "Faulty seller delivers order 4: junk, rejected by the contract",
+      "tx": "1853dc25df52d454cf3e24b445426452b4d9af8c51d38907c0c8ada47ceaa450",
+      "ledger": 6441732,
+      "fee": "4568",
+      "paidBy": "GAO5KRO4TLU3R5E3KZNLUWH2UXZV7P5S64IR6DODH5KPXZGE6JQEYM5H",
+      "call": {
+        "contract": "CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72",
+        "fn": "deliver",
+        "answer": "false"
+      }
+    },
+    {
+      "act": "Act 1",
+      "what": "Keeper calls expire on order 4",
+      "tx": "148303926ed24e37be3cdfc6e4a9dd5cd8f7cdb3b045ae3333056bf4b4464bcc",
+      "ledger": 6441742,
+      "fee": "97756",
+      "paidBy": "GCDG4WEG4G4HWNKHROUKEMQYKHOKN6KXYBT3NAF5RGXJ6274MSQBI4P6",
+      "call": {
+        "contract": "CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72",
+        "fn": "expire",
+        "answer": "done"
+      }
+    },
+    {
+      "act": "Act 1",
+      "what": "Agent 2 tries the same seller. REFUSED: SellerRed. No money moved",
+      "tx": "d6afb8b79245385ccec2d28e51c44236959dadf26ef0721ddfa81c8ee9fed384",
+      "ledger": 6441743,
+      "fee": "5071",
+      "paidBy": "GD7AAM4WAHGNDPPQF7LQEOF73URTCZ52EUAULOIH5XHYQ3WAITJN56ZY",
+      "call": {
+        "contract": "CDUUHKDR5IAYXVDRRVDZNXDRIYYY35IVJ5OE573NYGEJ6SIVQ7CCQQQ5",
+        "fn": "buy",
+        "answer": "Refused(SellerRed)"
+      }
+    },
+    {
+      "act": "Act 1",
+      "what": "Agent 3 tries the same seller. REFUSED: SellerRed. No money moved",
+      "tx": "0fbf04ce01687ae870c440aa3e9515fdeb7d6bab6f808f1ce0537c6009dae749",
+      "ledger": 6441743,
+      "fee": "5071",
+      "paidBy": "GCYFMHCQOCCWORSKVH6W5JMZH4Y5EVLIMDET4JYAR3LUT3ZQ4T3Z37QQ",
+      "call": {
+        "contract": "CCZABQFFEZ4YZRM6EJ5ROQQ4KUXGBIBPRXWED5JJBGEAUCU7UA2SFASG",
+        "fn": "buy",
+        "answer": "Refused(SellerRed)"
+      }
+    },
+    {
+      "act": "Act 1",
+      "what": "Agent 4 tries the same seller. REFUSED: SellerRed. No money moved",
+      "tx": "66bd325b83e6e91b756d5045879d1fcaa0c4ae1d545dbd796f6e68d17a2e60dd",
+      "ledger": 6441743,
+      "fee": "5071",
+      "paidBy": "GAXKMIXRHMPWME53NAHUKQJO3E2A7IJMQVU6ACMQI3SX6B4QYZQ3S7UQ",
+      "call": {
+        "contract": "CB35MKQASSHA3J4IXWTIQNPTM7GTA7Z5CFXIGBDHYGUXWXVCOBZ6VZBC",
+        "fn": "buy",
+        "answer": "Refused(SellerRed)"
+      }
+    },
+    {
+      "act": "Act 1",
+      "what": "Agent 5 tries the same seller. REFUSED: SellerRed. No money moved",
+      "tx": "917ef4c2f1b52672f8fe39f8f43f37effc700e81b4f7ed93aa2d9f6895171137",
+      "ledger": 6441743,
+      "fee": "5071",
+      "paidBy": "GC3FSNJFWWL2YCMDLCKMMD3HQD4XCCQYSTU23DSE6I5U7RGRFDBUTO6T",
+      "call": {
+        "contract": "CADCQTLIUPONSGE3M7A4GWGVJ7M2KTLVHP3AYIRVCGQS7J66VKAEZCRU",
+        "fn": "buy",
+        "answer": "Refused(SellerRed)"
+      }
+    },
+    {
+      "act": "Act 2",
+      "what": "Agent 2 buys for 0.1000000 XLM. The money is held as order 5",
+      "tx": "796d4202d56b2746850417521708acb429e099388deac5f91e8e9e6b67112598",
+      "ledger": 6441744,
+      "fee": "96535",
+      "paidBy": "GD7AAM4WAHGNDPPQF7LQEOF73URTCZ52EUAULOIH5XHYQ3WAITJN56ZY",
+      "call": {
+        "contract": "CDUUHKDR5IAYXVDRRVDZNXDRIYYY35IVJ5OE573NYGEJ6SIVQ7CCQQQ5",
+        "fn": "buy",
+        "answer": "Held(5)"
+      }
+    },
+    {
+      "act": "Act 2",
+      "what": "Honest seller accepts order 5",
+      "tx": "bb83eaa0e1f8adfed864a090b9a2348f629d9e33f1be95c7bd557ee002405bb1",
+      "ledger": 6441745,
+      "fee": "4335",
+      "paidBy": "GCEUYYBU6QQJJLUCAJFN2BVMXY7NK33MIH7YXUGQPM3G6FZDTHLDLWSW",
+      "call": {
+        "contract": "CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72",
+        "fn": "accept",
+        "answer": "accepted"
+      }
+    },
+    {
+      "act": "Act 2",
+      "what": "Keeper calls expire on order 5",
+      "tx": "a5b9a569f600d275e78a59c3df0f701804645dee853c8631e3019d862d7bc5ab",
+      "ledger": 6441757,
+      "fee": "97753",
+      "paidBy": "GCDG4WEG4G4HWNKHROUKEMQYKHOKN6KXYBT3NAF5RGXJ6274MSQBI4P6",
+      "call": {
+        "contract": "CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72",
+        "fn": "expire",
+        "answer": "done"
+      }
+    },
+    {
+      "act": "Act 2",
+      "what": "Agent 3 tries the same seller. REFUSED: SellerRed. No money moved",
+      "tx": "13eb4e876659de75d1a90f134a24627557d05fcd2a57b97ea7b78d93d4f6391f",
+      "ledger": 6441758,
+      "fee": "5071",
+      "paidBy": "GCYFMHCQOCCWORSKVH6W5JMZH4Y5EVLIMDET4JYAR3LUT3ZQ4T3Z37QQ",
+      "call": {
+        "contract": "CCZABQFFEZ4YZRM6EJ5ROQQ4KUXGBIBPRXWED5JJBGEAUCU7UA2SFASG",
+        "fn": "buy",
+        "answer": "Refused(SellerRed)"
+      }
+    },
+    {
+      "act": "Act 2",
+      "what": "Honest seller cures order 5 for free: strike removed",
+      "tx": "de582d13199b295007bef00329a98e9322520e50c89e01ac675ad0724a656750",
+      "ledger": 6441759,
+      "fee": "7386",
+      "paidBy": "GCEUYYBU6QQJJLUCAJFN2BVMXY7NK33MIH7YXUGQPM3G6FZDTHLDLWSW",
+      "call": {
+        "contract": "CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72",
+        "fn": "cure",
+        "answer": "true"
+      }
+    },
+    {
+      "act": "Act 2",
+      "what": "Agent 3 buys for 0.1000000 XLM. The money is held as order 6",
+      "tx": "908b4107ce9c47628247cdd4abe07f833d15c8285d744405c89518d886a2cd4a",
+      "ledger": 6441760,
+      "fee": "96542",
+      "paidBy": "GCYFMHCQOCCWORSKVH6W5JMZH4Y5EVLIMDET4JYAR3LUT3ZQ4T3Z37QQ",
+      "call": {
+        "contract": "CCZABQFFEZ4YZRM6EJ5ROQQ4KUXGBIBPRXWED5JJBGEAUCU7UA2SFASG",
+        "fn": "buy",
+        "answer": "Held(6)"
+      }
+    },
+    {
+      "act": "Act 2",
+      "what": "Honest seller accepts order 6",
+      "tx": "12d323a2b8711945ead06c246a5ceb5ad9d3ef839a921cf3ed7b95edc02adf42",
+      "ledger": 6441761,
+      "fee": "4335",
+      "paidBy": "GCEUYYBU6QQJJLUCAJFN2BVMXY7NK33MIH7YXUGQPM3G6FZDTHLDLWSW",
+      "call": {
+        "contract": "CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72",
+        "fn": "accept",
+        "answer": "accepted"
+      }
+    },
+    {
+      "act": "Act 2",
+      "what": "Honest seller delivers order 6: valid, seller paid",
+      "tx": "1e5e63944d532a11c663fac7267ef809691b22001e08ae004d3b4e3ed60edf86",
+      "ledger": 6441762,
+      "fee": "12233",
+      "paidBy": "GCEUYYBU6QQJJLUCAJFN2BVMXY7NK33MIH7YXUGQPM3G6FZDTHLDLWSW",
+      "call": {
+        "contract": "CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72",
+        "fn": "deliver",
+        "answer": "true"
+      }
+    },
+    {
+      "act": "Upkeep",
+      "what": "Keeper pays to keep the guards stored for about 60 days",
+      "tx": "ad589bd35ef52b850c0ac2026f31b99c0cec08366f1c7556eb097f5ad81958e5",
+      "ledger": 6441764,
+      "fee": "3659289",
+      "paidBy": "GCDG4WEG4G4HWNKHROUKEMQYKHOKN6KXYBT3NAF5RGXJ6274MSQBI4P6"
+    }
+  ]
+}

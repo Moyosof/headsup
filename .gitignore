@@ -22,3 +22,6 @@ identity/
 
 # Written by soroban-sdk when tests run
 test_snapshots/
+
+# Delivered records saved by the demo and the keeper
+/records/

@@ -178,6 +178,7 @@ Details settled while building:
 - `sdk`: generated bindings plus `buy`, `waitForDelivery`, `preview`, `levelOf`, and seller helpers `verifyTerms`, `accept`, `deliver`. The seller helper refuses orders whose terms do not match its own quote.
 - `seller`: small HTTP service with two test sellers. `honest` returns a valid price record. `faulty` accepts and then sends junk.
 - `keeper`: calls `expire` on overdue orders, `report` on outcomes the alarm missed and `claim` on stuck payouts. Saves delivered records, and pays to keep the contracts stored.
+- `demo`: the story in section 7 (`npm run demo`) and a read-only recheck of a saved run (`npm run verify`).
 - `mcp`: MCP server with tools `check_seller`, `buy`, `order_status`. This is how other AI agents plug in.
 - `web`: static dashboard, five agent tiles and one seller. Live reads from testnet, plus a clearly labelled replay of a saved real run.
 
@@ -191,7 +192,7 @@ Details settled while building:
 **Act 2 - honest sellers recover**
 5. The honest seller misses one deadline, goes Red while still new, then cures it and can sell again.
 
-Print each transaction link. Save hashes to `deployments/last-run.json`. Print a final table of balances before and after, noting that network fees are separate.
+Setup creates five new guards and two new sellers each time, because a seller struck in an earlier run stays Red for 7 days. Print each transaction link. Save hashes to `deployments/last-run.json`. `npm run verify` rechecks them with read-only calls and no keys. Print a final table of balances before and after, noting that network fees are separate.
 
 ## 8. Honest limits (put these in the README)
 - The contract checks presence, type, size, range and freshness. It cannot tell that a well-formed answer is a lie.
@@ -199,7 +200,7 @@ Print each transaction link. Save hashes to `deployments/last-run.json`. Print a
 - A seller can fake good history by buying from itself, in any token. So v1 ignores history: faked deliveries gain it nothing. The cost falls on honest sellers. One with 1,000 real deliveries is blocked by a single live strike, until it cures or 7 days pass, and it never earns bigger limits.
 - A buyer cannot strike a seller that delivers on time, but one missed deadline now stops all of that seller's guarded sales. Sellers should accept only what they can deliver. An outage that fails more than 20 orders at once leaves overflow strikes, which cannot be cured.
 - The strict default only protects guards that use it. The policy is each owner's choice and is fixed when the guard is created. A guard created with `LevelPolicy::graded()` can be fooled by bought history.
-- **Small purchases cost too much in fees.** Measured on testnet on 25 Dec 2026, straight through the escrow and shared by the buyer, the seller and whoever calls `expire`: a paid order costs 0.0141 XLM in total, and a failed one 0.0203. Fees stay under 5% for purchases of about 0.41 XLM or more, and under 1% from about 2 XLM. Our 0.1 XLM demo purchase is too small to make sense: a paid order costs 14% of it.
+- **Small purchases cost too much in fees.** Measured on testnet on 25 Dec 2026, straight through the escrow and shared by the buyer, the seller and whoever calls `expire`: a paid order costs 0.0141 XLM in total, and a failed one 0.0203. Buying through a guard costs about the same, and a refusal costs 0.0005. Fees stay under 5% for purchases of about 0.41 XLM or more, and under 1% from about 2 XLM. Our 0.1 XLM demo purchase is too small to make sense: a paid order costs 14% of it.
 - **Mainnet would cost more.** Its minimum storage life was about 120 days when we read its settings on 25 Dec 2026, against 7 on testnet, so our short storage lives would not help there. We estimate, but have not measured, about 0.2 XLM an order. That needs purchases of 4 to 5 XLM to stay under 5%. Smaller or reused storage entries would be the next step.
 - Someone must keep paying for the contracts' own storage. On testnet, all three contracts' code cost about 21 XLM for 60 days. If nobody pays, the next caller is charged to restore it.
 - Delivered records are public on-chain and limited to 2 KB. Sealed delivery is future work.
