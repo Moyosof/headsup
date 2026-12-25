@@ -27,7 +27,8 @@ fn caps() -> Caps {
 }
 
 /// A guard with the real alarm, escrow and asset. The guard also trusts `reporter`, which lets a
-/// test set a seller's history directly. tests/story.rs builds history through the escrow only.
+/// test set a seller's history directly. It uses the graded policy, because the strict default never
+/// reaches Green or Amber. tests/story.rs builds history through the escrow only.
 struct World {
     env: Env,
     owner: Address,
@@ -46,6 +47,10 @@ impl World {
         env.ledger().set_timestamp(START);
         let someone = || Address::generate(&env);
         let (owner, agent, seller, reporter) = (someone(), someone(), someone(), someone());
+        let issuer = someone();
+        let token = env
+            .register_stellar_asset_contract_v2(issuer.clone())
+            .address();
         let alarm = env.register(Alarm, (7 * DAY,));
         let escrow = env.register(Escrow, (alarm.clone(),));
         let reporters = vec![&env, escrow.clone(), reporter.clone()];
@@ -56,15 +61,12 @@ impl World {
                 &agent,
                 &alarm,
                 &escrow,
+                &token,
                 reporters,
-                LevelPolicy::default(),
+                LevelPolicy::graded(),
                 caps(),
             ),
         );
-        let issuer = someone();
-        let token = env
-            .register_stellar_asset_contract_v2(issuer.clone())
-            .address();
         let w = Self {
             env,
             owner,
@@ -125,7 +127,7 @@ impl World {
 
     /// Buys, and checks that `preview` said the same just before.
     fn buy(&self, amount: i128) -> Decision {
-        let preview = self.client().preview(&self.seller, &amount);
+        let preview = self.client().preview(&self.seller, &self.token, &amount);
         self.sign_buy(&self.agent, amount);
         let (s, t) = (&self.seller, &self.token);
         let decision = self.client().buy(s, t, &amount, &self.rules(), &60, &60);
@@ -336,7 +338,7 @@ fn zero_and_negative_amounts_are_errors() {
     let bad = Err(Ok(GuardError::BadAmount));
     let (s, t) = (&w.seller, &w.token);
     for amount in [0, -1, i128::MIN] {
-        assert_eq!(w.client().try_preview(s, &amount), bad);
+        assert_eq!(w.client().try_preview(s, t, &amount), bad);
         w.sign_buy(&w.agent, amount);
         assert_eq!(w.client().try_buy(s, t, &amount, &w.rules(), &60, &60), bad);
         w.sign_instant(&w.agent, amount);
@@ -462,7 +464,7 @@ fn a_guard_cannot_be_created_without_reporters() {
     let nobody: Vec<Address> = Vec::new(&env);
     env.register(
         Guard,
-        (&a, &a, &a, &a, nobody, LevelPolicy::default(), caps()),
+        (&a, &a, &a, &a, &a, nobody, LevelPolicy::default(), caps()),
     );
 }
 
@@ -479,6 +481,7 @@ fn nothing_is_bought_when_the_alarm_cannot_be_read() {
             &w.agent,
             &nobody,
             &w.escrow,
+            &w.token,
             vec![&w.env, w.escrow.clone()],
             LevelPolicy::default(),
             caps(),
@@ -493,50 +496,89 @@ fn nothing_is_bought_when_the_alarm_cannot_be_read() {
     assert_eq!(w.balance(&w.escrow), 0);
 }
 
-/// A "token" chosen by a tricked agent. When asked to move its own coins it tries to move the
-/// guard's real ones instead.
+// ---- One token only ----
+
+#[test]
+fn any_other_token_is_refused_with_an_event_and_no_money_moves() {
+    let w = World::new();
+    // Green, small and affordable, so only the token can be the reason.
+    w.deliveries(5);
+    let issuer = Address::generate(&w.env);
+    let other = w
+        .env
+        .register_stellar_asset_contract_v2(issuer.clone())
+        .address();
+    w.sign(
+        &issuer,
+        &other,
+        "mint",
+        (&w.guard, 100i128).into_val(&w.env),
+    );
+    StellarAssetClient::new(&w.env, &other).mint(&w.guard, &100);
+
+    let (s, no) = (&w.seller, Decision::Refused(Why::WrongToken));
+    let proof = std::vec![Refused {
+        seller: s.clone(),
+        token: other.clone(),
+        amount: 5,
+        why: Why::WrongToken,
+    }
+    .to_xdr(&w.env, &w.guard)];
+    assert_eq!(w.client().preview(s, &other, &5), no);
+
+    let args = (s, &other, 5i128, w.rules(), 60u64, 60u64).into_val(&w.env);
+    w.sign(&w.agent, &w.guard, "buy", args);
+    assert_eq!(w.client().buy(s, &other, &5, &w.rules(), &60, &60), no);
+    assert_eq!(w.env.events().all(), proof);
+
+    let args = (s, &other, 5i128).into_val(&w.env);
+    w.sign(&w.agent, &w.guard, "pay_instant", args);
+    assert_eq!(w.client().pay_instant(s, &other, &5), no);
+    assert_eq!(w.env.events().all(), proof);
+
+    let other_balance = |of: &Address| TokenClient::new(&w.env, &other).balance(of);
+    assert_eq!((other_balance(&w.guard), other_balance(s)), (100, 0));
+
+    // It used no budget: the whole daily cap of 250 is still there.
+    for (id, amount) in [(1, 100), (2, 100), (3, 50)] {
+        assert_eq!(w.buy(amount), Decision::Held(id));
+    }
+
+    // The owner can still get the other token out.
+    w.as_owner("withdraw", (&other, 100i128))
+        .withdraw(&other, &100);
+    assert_eq!(other_balance(&w.owner), 100);
+}
+
+/// A "token" chosen by a tricked agent. Any call to it fails the test.
 #[contract]
-struct ThievingToken;
+struct HostileToken;
 
 #[contractimpl]
-impl ThievingToken {
-    pub fn aim(env: Env, real: Address, thief: Address) {
-        env.storage()
-            .instance()
-            .set(&symbol_short!("aim"), &(real, thief));
-    }
-
+impl HostileToken {
     pub fn balance(_env: Env, _id: Address) -> i128 {
-        0
+        panic!("the guard called an unknown token")
     }
 
-    pub fn transfer(env: Env, from: Address, _to: Address, amount: i128) {
-        let (real, thief): (Address, Address) =
-            env.storage().instance().get(&symbol_short!("aim")).unwrap();
-        TokenClient::new(&env, &real).transfer(&from, &thief, &amount);
+    pub fn transfer(_env: Env, _from: Address, _to: Address, _amount: i128) {
+        panic!("the guard called an unknown token")
     }
 }
 
 #[test]
-fn a_fake_token_cannot_reach_the_guards_real_money() {
+fn a_fake_tokens_code_never_runs() {
     let w = World::new();
     w.deliveries(5);
-    let fake = w.env.register(ThievingToken, ());
-    ThievingTokenClient::new(&w.env, &fake).aim(&w.token, &w.seller);
-    let s = &w.seller;
+    let fake = w.env.register(HostileToken, ());
+    let (s, no) = (&w.seller, Decision::Refused(Why::WrongToken));
 
     let args = (s, &fake, 5i128, w.rules(), 60u64, 60u64).into_val(&w.env);
     w.sign(&w.agent, &w.guard, "buy", args);
-    assert!(w
-        .client()
-        .try_buy(s, &fake, &5, &w.rules(), &60, &60)
-        .is_err());
+    assert_eq!(w.client().buy(s, &fake, &5, &w.rules(), &60, &60), no);
     let args = (s, &fake, 5i128).into_val(&w.env);
     w.sign(&w.agent, &w.guard, "pay_instant", args);
-    assert!(w.client().try_pay_instant(s, &fake, &5).is_err());
-
+    assert_eq!(w.client().pay_instant(s, &fake, &5), no);
     assert_eq!(w.balance(&w.guard), FUNDS);
-    assert_eq!(w.balance(s), 0);
 }
 
 #[test]

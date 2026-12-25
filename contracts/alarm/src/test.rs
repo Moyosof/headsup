@@ -117,12 +117,19 @@ impl World {
         self.level_for(&[&self.reporter])
     }
 
+    /// Uses the graded policy, because the strict default never reaches Green or Amber.
     fn level_for(&self, reporters: &[&Address]) -> Level {
         self.client().level(
             &self.reporters(reporters),
             &self.seller,
-            &LevelPolicy::default(),
+            &LevelPolicy::graded(),
         )
+    }
+
+    fn default_level(&self) -> Level {
+        let reporters = self.reporters(&[&self.reporter]);
+        self.client()
+            .level(&reporters, &self.seller, &LevelPolicy::default())
     }
 
     fn reporters(&self, reporters: &[&Address]) -> Vec<Address> {
@@ -233,6 +240,44 @@ fn red_starts_at_exactly_ten_percent() {
 }
 
 #[test]
+fn by_default_deliveries_earn_nothing_and_any_strike_is_red() {
+    let w = World::new();
+    assert_eq!(w.default_level(), Level::New);
+    w.deliver(30);
+    assert_eq!(w.level(), Level::Green);
+    assert_eq!(w.default_level(), Level::New);
+
+    let id = w.strike(&w.someone());
+    assert_eq!(w.level(), Level::Amber);
+    assert_eq!(w.default_level(), Level::Red);
+
+    // Red until cured.
+    w.cure_as(&w.reporter, id);
+    assert_eq!(w.default_level(), Level::New);
+
+    // Or until expired.
+    w.strike(&w.someone());
+    w.at(START + TTL - 1);
+    assert_eq!(w.default_level(), Level::Red);
+    w.at(START + TTL);
+    assert_eq!(w.default_level(), Level::New);
+}
+
+#[test]
+fn by_default_no_realistic_history_is_enough() {
+    let stats = |live_strikes| Stats {
+        delivered: u32::MAX - 1,
+        live_strikes,
+        distinct_buyers: live_strikes,
+        last_strike_at: 0,
+        overflow: 0,
+    };
+    let policy = LevelPolicy::default();
+    assert_eq!(level_of(&stats(0), &policy), Level::New);
+    assert_eq!(level_of(&stats(1), &policy), Level::Red);
+}
+
+#[test]
 fn level_follows_the_policy_the_reader_passes() {
     let w = World::new();
     w.deliver(5);
@@ -241,7 +286,7 @@ fn level_follows_the_policy_the_reader_passes() {
         w.client()
             .level(&w.reporters(&[&w.reporter]), &w.seller, &policy)
     };
-    let base = LevelPolicy::default();
+    let base = LevelPolicy::graded();
     assert_eq!(level(base.clone()), Level::Amber);
     // 1 of 6 is 16.7%, so with one strike and one buyer allowed, the rate decides.
     let strict = LevelPolicy {

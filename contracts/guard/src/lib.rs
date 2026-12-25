@@ -23,8 +23,7 @@ const DAY: u64 = 24 * 60 * 60;
 const KEEP_LEDGERS: u32 = 1_036_800;
 const REFRESH_BELOW_LEDGERS: u32 = 777_600;
 
-/// Spending limits in raw token units. They do not know which token is being spent, so a guard
-/// should hold one token only.
+/// Spending limits in raw units of the guard's one token.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Caps {
@@ -33,6 +32,7 @@ pub struct Caps {
     pub per_day: i128,
     pub new_seller: i128,
     pub amber: i128,
+    /// 0 turns instant payments off.
     pub instant: i128,
 }
 
@@ -45,6 +45,8 @@ pub enum Why {
     OverDailyCap,
     NotGreen,
     Paused,
+    /// Not the one token this guard may spend.
+    WrongToken,
 }
 
 #[contracttype]
@@ -74,6 +76,8 @@ struct Config {
     agent: Address,
     alarm: Address,
     escrow: Address,
+    /// The only token this guard spends. The caps are in its units. It cannot be changed.
+    token: Address,
     reporters: Vec<Address>,
     policy: LevelPolicy,
     caps: Caps,
@@ -138,6 +142,7 @@ impl Guard {
         agent: Address,
         alarm: Address,
         escrow: Address,
+        token: Address,
         reporters: Vec<Address>,
         policy: LevelPolicy,
         caps: Caps,
@@ -153,6 +158,7 @@ impl Guard {
                 agent,
                 alarm,
                 escrow,
+                token,
                 reporters,
                 policy,
                 caps,
@@ -173,7 +179,7 @@ impl Guard {
     ) -> Result<Decision, GuardError> {
         let config = load(&env);
         config.agent.require_auth();
-        if let Err(why) = decide(&env, &config, &seller, amount, Payment::Escrow)? {
+        if let Err(why) = decide(&env, &config, &seller, &token, amount, Payment::Escrow)? {
             return Ok(refuse(&env, seller, token, amount, why));
         }
         spend(&env, amount);
@@ -220,7 +226,7 @@ impl Guard {
     ) -> Result<Decision, GuardError> {
         let config = load(&env);
         config.agent.require_auth();
-        if let Err(why) = decide(&env, &config, &seller, amount, Payment::Instant)? {
+        if let Err(why) = decide(&env, &config, &seller, &token, amount, Payment::Instant)? {
             return Ok(refuse(&env, seller, token, amount, why));
         }
         spend(&env, amount);
@@ -235,8 +241,13 @@ impl Guard {
     }
 
     /// What `buy` would decide right now. Moves nothing.
-    pub fn preview(env: Env, seller: Address, amount: i128) -> Result<Decision, GuardError> {
-        let decision = decide(&env, &load(&env), &seller, amount, Payment::Escrow)?;
+    pub fn preview(
+        env: Env,
+        seller: Address,
+        token: Address,
+        amount: i128,
+    ) -> Result<Decision, GuardError> {
+        let decision = decide(&env, &load(&env), &seller, &token, amount, Payment::Escrow)?;
         Ok(match decision {
             Ok(()) => Decision::Allowed,
             Err(why) => Decision::Refused(why),
@@ -271,7 +282,8 @@ impl Guard {
         save(&env, &config);
     }
 
-    /// Sends money back to the owner, and only to the owner. Works while paused.
+    /// Sends money back to the owner, and only to the owner. Works while paused, and for any token,
+    /// so one sent here by mistake is not stuck.
     pub fn withdraw(env: Env, token: Address, amount: i128) -> Result<(), GuardError> {
         let config = load_as_owner(&env);
         check_amount(amount)?;
@@ -289,6 +301,7 @@ fn decide(
     env: &Env,
     config: &Config,
     seller: &Address,
+    token: &Address,
     amount: i128,
     payment: Payment,
 ) -> Result<Result<(), Why>, GuardError> {
@@ -296,6 +309,9 @@ fn decide(
     check_amount(amount)?;
     if config.paused {
         return Ok(Err(Why::Paused));
+    }
+    if *token != config.token {
+        return Ok(Err(Why::WrongToken));
     }
     // Not `try_`: if the alarm cannot be read, the purchase must fail.
     let level =

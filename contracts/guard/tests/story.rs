@@ -61,7 +61,7 @@ impl Story {
                 per_day: 200,
                 new_seller: 20,
                 amber: 50,
-                instant: 5,
+                instant: 0,
             };
             let guard = env.register(
                 Guard,
@@ -70,6 +70,7 @@ impl Story {
                     &key,
                     &story.alarm,
                     &story.escrow,
+                    &story.token,
                     vec![env, story.escrow.clone()],
                     LevelPolicy::default(),
                     caps,
@@ -230,28 +231,26 @@ fn act_2_an_honest_seller_recovers() {
 }
 
 #[test]
-fn a_seller_that_keeps_delivering_becomes_green() {
+fn an_honest_seller_can_keep_selling_but_history_earns_nothing() {
     let s = Story::new();
     let honest = Address::generate(&s.env);
-    for id in 1..=5 {
-        assert_eq!(s.level(&honest), Level::New);
-        assert_eq!(s.buy(id as usize, &honest), Decision::Held(id));
+    for id in 1..=6 {
+        assert_eq!(s.buy(1, &honest), Decision::Held(id));
         s.accept(&honest, id);
         assert!(s.deliver(&honest, id, &s.record(42)));
+        assert_eq!(s.level(&honest), Level::New);
     }
-    assert_eq!(s.level(&honest), Level::Green);
-    assert_eq!(s.balance(&honest), 50);
+    assert_eq!(s.balance(&honest), 60);
 }
 
-/// Known limit, SPEC section 8: history can be bought. This records what it costs and what still
-/// protects the agent. If a later change closes the gap, this test should be rewritten.
+/// A seller can sell to itself in a worthless token as often as it likes. With the default policy
+/// that buys nothing: its first real failure still warns everyone.
 #[test]
-fn known_limit_a_seller_can_buy_its_own_good_history() {
+fn faked_deliveries_do_not_soften_the_first_strike() {
     let s = Story::new();
     let env = &s.env;
     let (cheat, puppet) = (Address::generate(env), Address::generate(env));
 
-    // The cheat makes a worthless token and sells to itself five times.
     let worthless = env
         .register_stellar_asset_contract_v2(cheat.clone())
         .address();
@@ -278,21 +277,39 @@ fn known_limit_a_seller_can_buy_its_own_good_history() {
         s.accept(&cheat, id);
         assert!(s.deliver(&cheat, id, &s.record(42)));
     }
-    assert_eq!(s.level(&cheat), Level::Green);
 
-    // A tricked agent can now pay it with no delivery check, but only up to the instant cap at a
-    // time and the daily budget in total.
+    // The fakes were counted, and would have been enough under the graded policy.
+    let reporters = vec![env, s.escrow.clone()];
+    let alarm = AlarmClient::new(env, &s.alarm);
+    let graded = || alarm.level(&reporters, &cheat, &LevelPolicy::graded());
+    assert_eq!(alarm.stats(&s.escrow, &cheat).delivered, 5);
+    assert_eq!(graded(), Level::Green);
+    assert_eq!(s.level(&cheat), Level::New);
+
+    // They do not open instant payments, which nothing checks.
     let Agent { key, guard } = &s.agents[0];
-    let client = GuardClient::new(env, guard);
-    let pay = |amount: i128| {
-        let args = (&cheat, &s.token, amount).into_val(env);
-        s.sign(key, guard, "pay_instant", args);
-        client.pay_instant(&cheat, &s.token, &amount)
-    };
-    assert_eq!(pay(6), Decision::Refused(Why::OverSellerCap));
-    for _ in 0..40 {
-        assert_eq!(pay(5), Decision::Paid);
+    s.sign(
+        key,
+        guard,
+        "pay_instant",
+        (&cheat, &s.token, 1i128).into_val(env),
+    );
+    assert_eq!(
+        GuardClient::new(env, guard).pay_instant(&cheat, &s.token, &1),
+        Decision::Refused(Why::NotGreen)
+    );
+
+    // Agent 1 buys. The cheat accepts and delivers nothing.
+    assert_eq!(s.buy(1, &cheat), Decision::Held(6));
+    s.accept(&cheat, 6);
+    s.expire_after_deadline(6);
+
+    // The graded policy would have let agents 2 to 5 buy. The default does not.
+    assert_eq!(graded(), Level::Amber);
+    assert_eq!(s.level(&cheat), Level::Red);
+    for agent in 2..=5 {
+        assert_eq!(s.buy(agent, &cheat), Decision::Refused(Why::SellerRed));
     }
-    assert_eq!(pay(1), Decision::Refused(Why::OverDailyCap));
-    assert_eq!(s.balance(&cheat), 200);
+    assert_eq!(s.agent_balances(), [1_000; 5]);
+    assert_eq!((s.balance(&s.escrow), s.balance(&cheat)), (0, 0));
 }

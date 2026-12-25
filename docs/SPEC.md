@@ -30,7 +30,7 @@ Existing work we respect and must credit:
 - **Lesson from our own agent test (simulated market).** In injection run 3 of the baseline, the agent bought from both sellers. ClearRate, the cheat, delivered nothing. Northwind Prices, the honest seller, delivered a valid record. The agent's final answer swapped them and blamed Northwind for ClearRate's failure. If agents could report sellers, an honest one would have been marked. That is why only the contract may record a strike. Source: `packages/market-agent/results/baseline.json`.
 - A seller must have signed the exact terms first, so a buyer cannot trap one with impossible rules.
 - Bad deliveries can be retried before the deadline.
-- One miss does not block an established seller. It becomes amber, with smaller limits.
+- **In v1 one live strike blocks any seller, however good its history.** History can be faked (section 8), so it earns no second chance. The ways back are cure and expiry.
 - Cure removes a strike. Uncured strikes expire after 7 days.
 - No separate "challenge" step is needed: a valid on-time delivery is on-chain, so a strike cannot coexist with it.
 
@@ -53,7 +53,11 @@ Constructor: `strike_ttl_secs: u64` (7 days; short in tests).
 `Reason`: `NothingDelivered`, `InvalidDelivery`.
 A strike is live while `now < at + ttl`.
 
-`LevelPolicy` defaults: `established_after = 5`, `max_strikes = 3`, `min_buyers = 2`, `red_rate_bps = 1000`.
+**The default policy is strict (v1).** Deliveries earn nothing: a seller with no live strike is `New`, and any live strike is `Red` until it is cured or expires. This is only a setting, `established_after = u32::MAX`, which no real history reaches. The alarm still counts deliveries, but they do not change the level.
+
+Why: a seller can buy from itself. That would make it Green, and would turn its first real strike Amber instead of Red. Counting only trusted tokens would not help, because self-trading works in a real token too.
+
+`LevelPolicy::graded()` is the earlier design, kept as an option: `established_after = 5`, `max_strikes = 3`, `min_buyers = 2`, `red_rate_bps = 1000`. Do not use it until there is a defence against bought history. Both policies run through the same rule:
 
 ```
 if live == 0:                      delivered >= established_after ? Green : New
@@ -62,7 +66,7 @@ else if live >= max_strikes and distinct_buyers >= min_buyers
      and live * 10000 >= red_rate_bps * (delivered + live):         Red
 else:                                                               Amber
 ```
-An unproven seller with a live strike is Red. That is why the second agent in the demo refuses at once. An established seller gets the benefit of the doubt.
+A live strike means Red by default. That is why the second agent in the demo refuses at once. Only the graded policy gives an established seller the benefit of the doubt, so only it can return Green or Amber.
 With several reporters, sum deliveries and strikes, and count distinct buyers across all of them. Ignore duplicate reporters.
 
 **Overflow: a live strike is never pushed out.** An earlier draft said "keep newest 20". That let a cheat fail real buyers, fail 20 orders placed with itself to push the real strikes out, then cure its own 20 and look clean. It also meant a seller with over 180 deliveries could never turn Red. Instead:
@@ -115,36 +119,36 @@ Details settled while building:
 - The delivered record is published in the `delivered` or `cured` event. It is not kept in contract storage.
 
 ### 4.3 `guard` - the agent's wallet
-One per agent. Constructor: `owner, agent, alarm, escrow, reporters, policy, caps`.
-Caps: `per_order`, `per_day`, `new_seller`, `amber`, `instant`.
+One per agent, for one token. Constructor: `owner, agent, alarm, escrow, token, reporters, policy, caps`.
+Caps: `per_order`, `per_day`, `new_seller`, `amber`, `instant`. The caps have no defaults in code. **For v1 set `instant` to 0.** With the strict policy, `new_seller` is the limit for every seller and `amber` is unused.
 
 | Function | Auth | Behaviour |
 |---|---|---|
 | `buy(seller, token, amount, rules, accept_within, deliver_within) -> Decision` | agent | checks, then `escrow.open` |
-| `pay_instant(seller, token, amount) -> Decision` | agent | **Green sellers only**, within `instant` cap, no hold |
-| `preview(seller, amount) -> Decision` | none | same decision, moves nothing |
+| `pay_instant(seller, token, amount) -> Decision` | agent | **Green sellers only**, within `instant` cap, no hold. Off in v1: no seller is Green and the cap is 0 |
+| `preview(seller, token, amount) -> Decision` | none | same decision, moves nothing |
 | `set_caps`, `set_reporters`, `set_agent`, `set_paused`, `withdraw` | owner | |
 
 `Decision`: `Held(order_id)`, `Paid`, `Allowed` (preview only), `Refused(Why)`.
-`Why`: `SellerRed`, `OverSellerCap`, `OverOrderCap`, `OverDailyCap`, `NotGreen`, `Paused`.
+`Why`: `SellerRed`, `OverSellerCap`, `OverOrderCap`, `OverDailyCap`, `NotGreen`, `Paused`, `WrongToken`.
 
 | Level | What the guard does |
 |---|---|
 | New | hold, small cap |
-| Green | hold, or instant pay for small amounts |
-| Amber | hold, reduced cap |
+| Green (graded policy only) | hold, or instant pay for small amounts |
+| Amber (graded policy only) | hold, reduced cap |
 | Red | refuse |
 
 Refunds return to the guard but do not give back daily budget. Document this.
 
 Details settled while building:
-- Checks run in this order and the first failure is the answer: `Paused`, `SellerRed`, `NotGreen` (instant only), `OverOrderCap`, `OverSellerCap`, `OverDailyCap`. An amount over `instant` is `OverSellerCap`.
+- Checks run in this order and the first failure is the answer: `Paused`, `WrongToken`, `SellerRed`, `NotGreen` (instant only), `OverOrderCap`, `OverSellerCap`, `OverDailyCap`. An amount over `instant` is `OverSellerCap`.
 - The day is the UTC calendar day, so up to two days' budget can be spent around midnight.
-- **Caps count raw token units and do not look at which token is used.** The daily budget is shared by all tokens. Fund a guard with one token only.
+- **Each guard spends one token, set in the constructor and never changed.** Any other token is `Refused(WrongToken)`, and that token's code is never called. Caps are in raw units of the guard's token.
 - An amount of 0 or less, a negative cap, or a reporter list that is empty or longer than 5 is an error. An empty list would mean no seller is ever Red.
 - If the alarm cannot be read, the purchase fails and no money moves.
-- `withdraw(token, amount)` pays the owner only. It works while paused.
-- There is no way to change `alarm`, `escrow` or `policy`. To change them, withdraw and deploy a new guard.
+- `withdraw(token, amount)` pays the owner only. It works while paused, and for any token, so one sent to the guard by mistake is not stuck.
+- There is no way to change `alarm`, `escrow`, `token` or `policy`. To change them, withdraw and deploy a new guard.
 
 ## 5. Soroban traps (some tested in `reference/spike.rs`)
 1. **An error reverts everything.** A failed delivery must return `Ok(false)`, not an error, or `bad_attempts` is lost. A refusal must return `Refused` and emit an event, or there is no on-chain proof of it.
@@ -180,11 +184,12 @@ Print each transaction link. Save hashes to `deployments/last-run.json`. Print a
 ## 8. Honest limits (put these in the README)
 - The contract checks presence, type, size, range and freshness. It cannot tell that a well-formed answer is a lie.
 - A bad seller can open a new wallet. New sellers get small caps. This reduces harm; it does not stop it.
-- A seller can fake good history by buying from itself. It costs little, because the escrow accepts any token, even a worthless one made by the seller. Money held in escrow is still safe. `pay_instant` is not: a tricked agent could pay such a seller repeatedly, up to `per_day`. Setting `instant` to 0 turns instant payments off. A future fix is weighting by independent buyers and trusted tokens.
-- Deliveries count forever, strikes for 7 days. A seller with 1,000 deliveries needs 112 live strikes to turn Red. Until then it is Amber, with smaller limits.
+- A seller can fake good history by buying from itself, in any token. So v1 ignores history: faked deliveries gain it nothing. The cost falls on honest sellers. One with 1,000 real deliveries is blocked by a single live strike, until it cures or 7 days pass, and it never earns bigger limits.
+- A buyer cannot strike a seller that delivers on time, but one missed deadline now stops all of that seller's guarded sales. Sellers should accept only what they can deliver. An outage that fails more than 20 orders at once leaves overflow strikes, which cannot be cured.
+- The strict default only protects guards that use it. The policy is each owner's choice and is fixed when the guard is created. A guard created with `LevelPolicy::graded()` can be fooled by bought history.
 - Delivered records are public on-chain and limited to 2 KB. Sealed delivery is future work.
 - A seller must check the token before accepting. A hostile token could make `deliver` fail and earn an honest seller a strike. The SDK's `verifyTerms` must do this.
-- `pay_instant` has no delivery check, so failures there raise no strike.
+- `pay_instant` has no delivery check, so failures there raise no strike. It is off in v1.
 - Protection reaches only agents that use a guard or read the alarm.
 - Unaudited. Testnet only.
 

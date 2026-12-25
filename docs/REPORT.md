@@ -99,11 +99,11 @@ No check is failing. Nothing has run on testnet, because Prompt 5 was not starte
 |---|---|---|
 | High | A seller could push real strikes out of the alarm with its own failed orders, then cure those | **Fixed**, tested |
 | High | A seller that is a contract could make its own strike vanish by calling `expire` from inside the alarm | **Fixed**, tested |
-| High | A seller can buy itself a Green level with five orders in a worthless token | **Open**, needs your decision. A test shows the damage |
+| High | A seller can buy itself a Green level with five orders in a worthless token | **Closed for v1** on 25 Dec: history earns nothing by default. See Decisions below |
 | Medium | A busy seller could never turn Red, because the count stopped at 20 | **Fixed**, tested |
 | Medium | Large records could exceed the event limit and stop an honest seller delivering | **Fixed**: 2048 bytes for the whole record |
 | Medium | A hostile token could stop an honest seller delivering and earn it a strike | **Open**: the SDK must check the token before accepting (Prompt 6) |
-| Medium | Caps ignore which token is spent, so a guard holding two tokens is not properly limited | **Open**: documented. Fund a guard with one token |
+| Medium | Caps ignore which token is spent, so a guard holding two tokens is not properly limited | **Fixed** on 25 Dec, tested: each guard spends one token |
 | Low | A token that takes a fee could leave the escrow short | **Fixed**, tested |
 | Low | If nobody calls `report`, a dodged strike stays missing | **Open**: the keeper must call it (Prompt 6) |
 | Low | Two days' budget can be spent around midnight UTC | Accepted, documented |
@@ -116,3 +116,22 @@ For the two highest problems, the burying flaw was found on paper before any cod
 1. **Bought history.** Money held in escrow stays safe, but a tricked agent could use `pay_instant` to pay such a seller up to its whole daily budget. I recommend setting `instant` to 0 in the demo, and later counting only deliveries paid in tokens the guard trusts. That changes the product, so I left it.
 2. **Caps and tokens.** Should each guard be locked to one token? I recommend yes. It is a small change, but it alters the constructor, so do it before Prompt 5.
 3. Confirm you are happy with the overflow rule (SPEC 4.1) and the new `report` function (SPEC 4.2).
+
+## Decisions made on 25 Dec, before Prompt 5
+
+1. **Bought history: strict by default.** Deliveries earn nothing, any live strike is Red until cured or expired, and `instant` is 0. This needed no change to contract logic, only to the default policy. The earlier rules are still available as `LevelPolicy::graded()`, which SPEC says not to use yet.
+   - New story test: a seller fakes 5 deliveries, then fails agent 1. Agents 2 to 5 refuse. The same test shows the old rules would have said Amber and let them buy.
+   - The cost: an honest seller with a long history is blocked by one live strike too. SPEC section 8 says so.
+2. **One token per guard**, set in the constructor. Any other token gets `Refused(WrongToken)`. `preview` now takes the token as well, so it still gives the same answer as `buy`. The owner can still withdraw any token.
+3. The overflow rule and `report(id)` were approved as built.
+
+```
+cargo test --workspace --locked
+  alarm    32 passed; 0 failed
+  escrow   40 passed; 0 failed
+  guard    23 passed; 0 failed
+  story     4 passed; 0 failed
+  total    99 passed; 0 failed; 0 ignored
+cargo fmt --check: ok    clippy -D warnings: ok    npm run typecheck: ok
+headsup_alarm.wasm 8610 bytes, headsup_escrow.wasm 15623, headsup_guard.wasm 12778
+```

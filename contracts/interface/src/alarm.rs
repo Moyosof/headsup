@@ -27,9 +27,13 @@ pub struct Stats {
 }
 
 /// How a guard turns facts into a level.
+///
+/// The default is strict: deliveries earn nothing, and any live strike means Red. A seller can fake
+/// deliveries by buying from itself, so history is not evidence of honesty.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LevelPolicy {
+    /// Deliveries before a seller can be Green, or Amber instead of Red.
     pub established_after: u32,
     pub max_strikes: u32,
     pub min_buyers: u32,
@@ -38,6 +42,17 @@ pub struct LevelPolicy {
 
 impl Default for LevelPolicy {
     fn default() -> Self {
+        Self {
+            // Out of reach: over four billion paid orders.
+            established_after: u32::MAX,
+            ..Self::graded()
+        }
+    }
+}
+
+impl LevelPolicy {
+    /// Lets sellers earn trust. Not safe while history can be bought, see SPEC section 8.
+    pub fn graded() -> Self {
         Self {
             established_after: 5,
             max_strikes: 3,
