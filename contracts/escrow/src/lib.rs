@@ -11,6 +11,7 @@
 use headsup_interface::{
     alarm::{AlarmClient, Reason},
     escrow::{Delivery, EscrowError, EscrowInterface, Order, Rule, State},
+    ledgers_to_keep,
 };
 use soroban_sdk::{
     contract, contractevent, contractimpl, contracttype, token::TokenClient, Address, Env, Vec,
@@ -24,11 +25,6 @@ const MIN_WINDOW: u64 = 10;
 const MAX_ACCEPT_WINDOW: u64 = HOUR;
 const MAX_DELIVER_WINDOW: u64 = DAY;
 pub const CURE_WINDOW: u64 = DAY;
-
-/// About 60 days at 5 seconds a ledger, refreshed once it falls below about 45. An order can be
-/// active for just over 2 days.
-const KEEP_LEDGERS: u32 = 1_036_800;
-const REFRESH_BELOW_LEDGERS: u32 = 777_600;
 
 #[contracttype]
 enum DataKey {
@@ -117,7 +113,10 @@ pub struct Escrow;
 #[contractimpl]
 impl Escrow {
     pub fn __constructor(env: Env, alarm: Address) {
-        env.storage().instance().set(&DataKey::Alarm, &alarm);
+        let storage = env.storage().instance();
+        storage.set(&DataKey::Alarm, &alarm);
+        // Set here so that the deployer pays for this storage and not the first buyer.
+        storage.set(&DataKey::LastId, &0u64);
     }
 }
 
@@ -147,13 +146,9 @@ impl EscrowInterface for Escrow {
             return Err(EscrowError::BadTiming);
         }
 
-        let id = env
-            .storage()
-            .instance()
-            .get(&DataKey::LastId)
-            .unwrap_or(0u64)
-            + 1;
-        env.storage().instance().set(&DataKey::LastId, &id);
+        let storage = env.storage().instance();
+        let id = storage.get::<_, u64>(&DataKey::LastId).unwrap() + 1;
+        storage.set(&DataKey::LastId, &id);
         let accept_by = env.ledger().timestamp() + accept_within;
         let order = Order {
             buyer: buyer.clone(),
@@ -383,16 +378,24 @@ fn load(env: &Env, id: u64) -> Result<Order, EscrowError> {
         .ok_or(EscrowError::NoSuchOrder)
 }
 
+/// Saves an order and keeps it until its cure window has closed, plus a margin. On a network whose
+/// minimum storage life is already longer, extending it costs nothing.
+///
+/// The contract itself is not extended here. That would charge whoever happened to call for the
+/// contract's code. The deployer or a keeper does it.
 fn save(env: &Env, id: u64, order: &Order) {
     let key = DataKey::Order(id);
-    let storage = env.storage();
-    storage.persistent().set(&key, order);
-    storage
-        .persistent()
-        .extend_ttl(&key, REFRESH_BELOW_LEDGERS, KEEP_LEDGERS);
-    storage
-        .instance()
-        .extend_ttl(REFRESH_BELOW_LEDGERS, KEEP_LEDGERS);
+    let storage = env.storage().persistent();
+    storage.set(&key, order);
+
+    let latest_due = if order.state == State::Open {
+        order.accept_by + order.deliver_within
+    } else {
+        order.due
+    };
+    let needed_until = latest_due + CURE_WINDOW;
+    let ledgers = ledgers_to_keep(needed_until.saturating_sub(env.ledger().timestamp()));
+    storage.extend_ttl(&key, ledgers, ledgers);
 }
 
 #[cfg(test)]

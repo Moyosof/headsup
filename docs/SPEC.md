@@ -157,15 +157,27 @@ Details settled while building:
 4. **A refund must never depend on the alarm.** Call the alarm with `try_`. If it fails, still refund and emit `alarm_failed`.
 5. **Payouts can fail** (missing trustline, frozen asset). Use `try_transfer`; on failure store a claim so the order can still finish.
 6. Save state before external calls.
-7. Extend TTL on instance and persistent entries. Orders must outlive due + cure window. Alarm entries must outlive strike_ttl.
+7. **Storage is rented, and whoever extends it pays.** Orders must outlive due + cure window, and alarm records must outlive strike_ttl. The contracts extend only those entries, never themselves: extending a contract also extends its code, and an early version charged one buyer 8.7 XLM for that. See 5.1.
 8. No contract runs by itself. Something must call `expire`. Our keeper does it, and anyone can. Never say "automatic" without this in the README.
 9. **`try_` can hide an attack.** Re-entry errors and call-depth errors are caught by `try_`. A seller that is a contract account can call `expire` from inside its own signature check while the alarm is already running, so the strike fails quietly. Missing footprint and budget errors are not caught; they revert everything.
 10. RPC keeps events only for a limited time. The dashboard must read contract state and a saved run file, not rely on old events.
 
+### 5.1 Who pays for storage
+- **Buyers and sellers pay only for their own order and strike record.** An order is kept until its cure window closes, plus 1 day. A strike record is kept for the strike's life, plus 1 day. Both are worked out at 3 seconds a ledger, although ledgers take about 5, so a faster network cannot shorten them.
+- The network has its own minimum life for new entries, and we pay for at least that: 7 days on testnet. That is already longer than any order needs.
+- **The deployer or a keeper pays to keep the contracts, their code and the escrow's shared XLM balance stored.** `scripts/deploy.sh` does it for about 60 days, and so does the keeper. Anyone may. It needs no special right.
+- Entries every order shares, such as the order counter, are created at deployment, so the first buyer is not charged for them.
+
+**If storage does run out, it is archived, not deleted.** The network keeps the entry and restores it for the next transaction that uses it, which pays the restore cost. An archived entry can never read as missing or be created again: the transaction either restores it or fails.
+- An archived order can still be expired, refunded, claimed or reported. It costs more, but no money is lost.
+- An archived strike comes back as a live strike. It never reads as a clean history.
+- If a contract itself is archived, the next caller pays to restore its code. That is the high fee we removed, so keep it alive.
+- We never use temporary storage for orders or strikes, because that is deleted for good. It would be cheaper.
+
 ## 6. Off-chain (`packages/`, TypeScript)
 - `sdk`: generated bindings plus `buy`, `waitForDelivery`, `preview`, `levelOf`, and seller helpers `verifyTerms`, `accept`, `deliver`. The seller helper refuses orders whose terms do not match its own quote.
 - `seller`: small HTTP service with two test sellers. `honest` returns a valid price record. `faulty` accepts and then sends junk.
-- `keeper`: calls `expire` on overdue orders.
+- `keeper`: calls `expire` on overdue orders, `report` on outcomes the alarm missed and `claim` on stuck payouts. Saves delivered records, and pays to keep the contracts stored.
 - `mcp`: MCP server with tools `check_seller`, `buy`, `order_status`. This is how other AI agents plug in.
 - `web`: static dashboard, five agent tiles and one seller. Live reads from testnet, plus a clearly labelled replay of a saved real run.
 
@@ -187,6 +199,9 @@ Print each transaction link. Save hashes to `deployments/last-run.json`. Print a
 - A seller can fake good history by buying from itself, in any token. So v1 ignores history: faked deliveries gain it nothing. The cost falls on honest sellers. One with 1,000 real deliveries is blocked by a single live strike, until it cures or 7 days pass, and it never earns bigger limits.
 - A buyer cannot strike a seller that delivers on time, but one missed deadline now stops all of that seller's guarded sales. Sellers should accept only what they can deliver. An outage that fails more than 20 orders at once leaves overflow strikes, which cannot be cured.
 - The strict default only protects guards that use it. The policy is each owner's choice and is fixed when the guard is created. A guard created with `LevelPolicy::graded()` can be fooled by bought history.
+- **Small purchases cost too much in fees.** Measured on testnet on 25 Dec 2026, straight through the escrow and shared by the buyer, the seller and whoever calls `expire`: a paid order costs 0.0141 XLM in total, and a failed one 0.0203. Fees stay under 5% for purchases of about 0.41 XLM or more, and under 1% from about 2 XLM. Our 0.1 XLM demo purchase is too small to make sense: a paid order costs 14% of it.
+- **Mainnet would cost more.** Its minimum storage life was about 120 days when we read its settings on 25 Dec 2026, against 7 on testnet, so our short storage lives would not help there. We estimate, but have not measured, about 0.2 XLM an order. That needs purchases of 4 to 5 XLM to stay under 5%. Smaller or reused storage entries would be the next step.
+- Someone must keep paying for the contracts' own storage. On testnet, all three contracts' code cost about 21 XLM for 60 days. If nobody pays, the next caller is charged to restore it.
 - Delivered records are public on-chain and limited to 2 KB. Sealed delivery is future work.
 - A seller must check the token before accepting. A hostile token could make `deliver` fail and earn an honest seller a strike. The SDK's `verifyTerms` must do this.
 - `pay_instant` has no delivery check, so failures there raise no strike. It is off in v1.

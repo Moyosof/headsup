@@ -626,22 +626,93 @@ fn a_strike_ttl_over_thirty_days_is_rejected() {
     Env::default().register(Alarm, (MAX_STRIKE_TTL_SECS + 1,));
 }
 
+impl World {
+    fn with_strike_ttl(secs: u64) -> Self {
+        let mut w = Self::new();
+        w.alarm = w.env.register(Alarm, (secs,));
+        w
+    }
+
+    /// Ledgers of life left for (the seller's record, the contract itself).
+    fn life(&self) -> (u32, u32) {
+        let key = DataKey::Record(self.reporter.clone(), self.seller.clone());
+        self.env.as_contract(&self.alarm, || {
+            let storage = self.env.storage();
+            (
+                storage.persistent().get_ttl(&key),
+                storage.instance().get_ttl(),
+            )
+        })
+    }
+
+    fn pass(&self, secs: u64, ledgers: u32) {
+        let ledger = self.env.ledger();
+        ledger.set_timestamp(ledger.timestamp() + secs);
+        ledger.set_sequence_number(ledger.sequence() + ledgers);
+    }
+}
+
 #[test]
 fn records_are_kept_longer_than_any_strike_can_live() {
-    let w = World::new();
-    w.env.register(Alarm, (MAX_STRIKE_TTL_SECS,));
+    for ttl in [MAX_STRIKE_TTL_SECS, 7 * 24 * 60 * 60] {
+        let w = World::with_strike_ttl(ttl);
+        w.strike(&w.someone());
+        assert!(w.life().0 > (ttl / 5) as u32);
+    }
+}
+
+#[test]
+fn a_strike_is_still_stored_in_its_last_second_even_if_ledgers_speed_up() {
+    let week: u64 = 7 * 24 * 60 * 60;
+    let w = World::with_strike_ttl(week);
+    // An old record that a new strike must keep alive, not just a new one.
+    w.deliver(1);
+    w.pass(1_000, 300);
     w.strike(&w.someone());
-    let key = DataKey::Record(w.reporter.clone(), w.seller.clone());
-    let (record, instance) = w.env.as_contract(&w.alarm, || {
-        let storage = w.env.storage();
-        (
-            storage.persistent().get_ttl(&key),
-            storage.instance().get_ttl(),
-        )
-    });
-    let longest_strike_in_ledgers = (MAX_STRIKE_TTL_SECS / 5) as u32;
-    assert!(record > longest_strike_in_ledgers);
-    assert!(instance > longest_strike_in_ledgers);
+
+    // Three seconds a ledger, against about five today. The check comes before the wait, because
+    // looking at an archived entry in a test restores it.
+    let ledgers = (week / 3) as u32;
+    assert!(w.life().0 > ledgers, "stored, so nobody has to restore it");
+    w.pass(week - 1, ledgers);
+    assert_eq!(w.default_level(), Level::Red);
+    w.pass(1, 0);
+    assert_eq!(w.default_level(), Level::New);
+}
+
+#[test]
+fn every_new_strike_pays_for_its_own_full_life() {
+    let w = World::with_strike_ttl(7 * 24 * 60 * 60);
+    w.strike(&w.someone());
+    let first = w.life().0;
+    w.pass(3 * 24 * 60 * 60, 51_840);
+    assert_eq!(w.life().0, first - 51_840);
+    w.deliver(1);
+    assert_eq!(w.life().0, first - 51_840, "a delivery needs no extra life");
+    w.strike(&w.someone());
+    assert_eq!(w.life().0, first);
+}
+
+/// Archived is not deleted. The network restores the entry for whoever uses it next, so a live
+/// strike can never read as a clean history.
+#[test]
+fn an_archived_strike_comes_back_red_not_clean() {
+    let w = World::with_strike_ttl(7 * 24 * 60 * 60);
+    w.strike(&w.someone());
+    w.pass(60, 2_000_000);
+    assert_eq!(w.default_level(), Level::Red);
+}
+
+#[test]
+fn callers_do_not_pay_to_keep_the_alarm_alive() {
+    let w = World::with_strike_ttl(7 * 24 * 60 * 60);
+    let before = w
+        .env
+        .as_contract(&w.alarm, || w.env.storage().instance().get_ttl());
+    w.deliver(1);
+    let id = w.strike(&w.someone());
+    w.cure_as(&w.reporter, id);
+    assert_eq!(w.life().1, before);
 }
 
 #[test]

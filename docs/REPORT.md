@@ -1,6 +1,6 @@
 # Build report
 
-Plain-English log of the unattended work on Prompts 2 to 4. All numbers are copied from real output.
+Plain-English log of the unattended work on Prompts 2 to 6. All numbers are copied from real output.
 
 ## Prompt 2 - the alarm contract: done
 
@@ -174,3 +174,79 @@ escrow balance: 0
 
 ### 4. What I need from you
 Decide how to handle those fees before Prompt 6. I recommend a much shorter keep-alive for the contract itself, with the deployer or keeper paying to extend it.
+
+## Fees - fixed (Part 1 of the 25 Dec evening work)
+
+### 1. The cause, confirmed
+Every transaction records exactly what it was charged for, so nothing here is a guess. The CLI also simulated each call before sending it. Fees in stroops (10,000,000 are 1 XLM), old contracts:
+
+| Call | Rent | Resources | Inclusion | Total |
+|---|---|---|---|---|
+| open, first | 87,075,938 | 12,387 | 100 | 87,088,425 |
+| accept | 3,334 | 3,817 | 100 | 7,251 |
+| deliver, first | 50,465,809 | 11,715 | 100 | 50,477,624 |
+| open, second | 694,606 | 12,399 | 100 | 707,105 |
+| deliver, junk | 0 | 4,437 | 100 | 4,537 |
+| expire | 391,272 | 11,051 | 100 | 402,423 |
+
+**It was storage rent, almost all of it.** The transactions also show which entries were extended:
+- **8.7 and 5.0 XLM:** the first buyer paid to keep the escrow and its code for 60 days. The honest seller did the same for the alarm.
+- **0.07 to open:** one order, kept for 60 days. It is needed for about 2.
+- **0.04 to expire:** one strike record, kept for 60 days. The strike lives for 7.
+
+### 2. What changed
+- An order is kept until its cure window closes, and a strike for its 7 days, each plus a spare day. I assumed ledgers could run at 3 seconds instead of 5, so a faster network cannot cut either short.
+- The contracts no longer extend themselves. `scripts/deploy.sh` pays for that.
+- Two smaller charges turned up on the way: the first buyer was paying for the escrow's shared XLM balance and for its order counter. The deployer now pays for both.
+
+### 3. Old and new fees
+New contracts, live until ledger 7,478,410, which is about 23 February 2027:
+- Alarm: [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://stellar.expert/explorer/testnet/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G)
+- Escrow: [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72)
+
+The same two orders of 0.1 XLM, with the same accounts, rules and made-up prices:
+
+| Order | Step | Old fee (XLM) | New fee (XLM) | New transaction |
+|---|---|---|---|---|
+| 1, paid | open | 8.7088425 | 0.0094653 | [10a33f20](https://stellar.expert/explorer/testnet/tx/10a33f20fbd0979f6ef0a31ed615ba31dcbc1e0ec6210cd0fc315e6d61ec35fd) |
+| | accept | 0.0007251 | 0.0004302 | [46f0d267](https://stellar.expert/explorer/testnet/tx/46f0d26710ea243485faac4c233e501001268fe04cafba99e547367ae4723a64) |
+| | deliver, valid | 5.0477624 | 0.0041851 | [395960f3](https://stellar.expert/explorer/testnet/tx/395960f3de382c41c834f74048260d7aaca6f607f21eb4e8f71e618aa03fc5bb) |
+| | **total** | **13.7573300** | **0.0140806** | |
+| 2, failed | open | 0.0707105 | 0.0094653 | [36dfe9a1](https://stellar.expert/explorer/testnet/tx/36dfe9a1e770a0de050c4c8f33b3a17737466d5f0b11c2a9d0973bece62013aa) |
+| | accept | 0.0007251 | 0.0004302 | [d3bfb527](https://stellar.expert/explorer/testnet/tx/d3bfb527025acec346db8b2b439f233f1e00342265b7686cf5a12304846f4c47) |
+| | deliver, junk | 0.0004537 | 0.0004534 | [076619de](https://stellar.expert/explorer/testnet/tx/076619dee29d184f504967a50bd9fe2e4c21db642bf169e323f2abf33ca647a0) |
+| | expire, by a third account | 0.0402423 | 0.0099085 | [68228c0e](https://stellar.expert/explorer/testnet/tx/68228c0eacb158ef667a6e0ea56d965c70f5906ebc64f76304e3519d3edf6043) |
+| | **total** | **0.1121316** | **0.0202574** | |
+
+Read back from the contracts afterwards:
+```
+order 1: Delivered, bad_attempts 0, unreported false
+order 2: Failed,    bad_attempts 1, unreported false
+honest seller: delivered 1, live_strikes 0, level New
+faulty seller: delivered 0, live_strikes 1, level Red
+escrow balance: 0
+```
+
+**Smallest purchase that makes sense:** about 0.41 XLM keeps even a failed order's fees under 5%, and about 2 XLM keeps them under 1%. The 0.1 XLM demo purchase is too small in real life: a paid order costs 14% of it.
+
+**The deployer's side:** keeping all three contracts' code stored for 60 days cost about 20.8 XLM of test money. Someone has to repeat that, by running `scripts/deploy.sh` again.
+
+### 4. Is held money still safe?
+```
+cargo test --workspace --locked
+  alarm    36 passed; 0 failed
+  escrow   46 passed; 0 failed
+  guard    24 passed; 0 failed
+  story     4 passed; 0 failed
+  total   110 passed; 0 failed; 0 ignored
+cargo fmt --check: ok    clippy -D warnings: ok    npm run typecheck: ok
+```
+- The longest possible order is still stored at the last second of every deadline, and a day after the cure window. It can be accepted, refunded and cured there. A 7-day strike still reads Red in its last second. Both are tested at 3 seconds a ledger.
+- **If storage runs out, it is archived, not deleted.** The network restores it for whoever uses it next, at their cost. Tests show an archived order still refunds, claims and reports, and an archived strike comes back Red. This is tested in the local test environment and matches Stellar's documentation. I could not see it on testnet, because nothing of ours is old enough yet.
+- I removed the new storage code to see if the tests would notice. At first, three storage tests passed anyway, because the test environment restores archived entries when you look at them. I rewrote them, and now 8 tests fail without that code.
+
+**Tests I had to change, please check:** three older tests demanded that a buyer's or seller's call keep the contract itself alive, which is what you asked me to stop. Two (alarm and escrow) keep their check on orders and strikes. The guard's was replaced by one that checks the opposite. New tests check that no call extends a contract.
+
+### 5. Still true
+- **Mainnet would cost more.** Its minimum storage life is about 120 days, against 7 on testnet, so this fix would help far less there. My estimate is about 0.2 XLM an order, not measured. It is in SPEC's honest limits.
+- Testnet now has some unused copies of our contracts from my earlier attempts tonight. They hold no money.

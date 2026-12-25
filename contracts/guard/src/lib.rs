@@ -19,10 +19,6 @@ use soroban_sdk::{
 
 const DAY: u64 = 24 * 60 * 60;
 
-/// About 60 days at 5 seconds a ledger. Refreshed once it falls below about 45 days.
-const KEEP_LEDGERS: u32 = 1_036_800;
-const REFRESH_BELOW_LEDGERS: u32 = 777_600;
-
 /// Spending limits in raw units of the guard's one token.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -151,6 +147,10 @@ impl Guard {
         if let Err(error) = checked {
             panic_with_error!(&env, error);
         }
+        // Set here so that the deployer pays for this storage and not the agent's first purchase.
+        env.storage()
+            .instance()
+            .set(&DataKey::Spent, &Spent { day: 0, amount: 0 });
         save(
             &env,
             &Config {
@@ -366,10 +366,11 @@ fn today(env: &Env) -> u64 {
 }
 
 fn spent_today(env: &Env) -> i128 {
-    let spent: Option<Spent> = env.storage().instance().get(&DataKey::Spent);
-    match spent {
-        Some(spent) if spent.day == today(env) => spent.amount,
-        _ => 0,
+    let spent: Spent = env.storage().instance().get(&DataKey::Spent).unwrap();
+    if spent.day == today(env) {
+        spent.amount
+    } else {
+        0
     }
 }
 
@@ -380,7 +381,6 @@ fn spend(env: &Env, amount: i128) {
         amount: spent_today(env) + amount,
     };
     env.storage().instance().set(&DataKey::Spent, &spent);
-    keep_alive(env);
 }
 
 fn check_amount(amount: i128) -> Result<(), GuardError> {
@@ -425,15 +425,10 @@ fn load_as_owner(env: &Env) -> Config {
     config
 }
 
+/// The guard never extends its own storage life, because the agent would pay for it in the middle of
+/// a purchase. The owner or a keeper does it.
 fn save(env: &Env, config: &Config) {
     env.storage().instance().set(&DataKey::Config, config);
-    keep_alive(env);
-}
-
-fn keep_alive(env: &Env) {
-    env.storage()
-        .instance()
-        .extend_ttl(REFRESH_BELOW_LEDGERS, KEEP_LEDGERS);
 }
 
 #[cfg(test)]

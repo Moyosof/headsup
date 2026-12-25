@@ -14,7 +14,9 @@ use soroban_sdk::{
         MockAuthInvoke,
     },
     token::StellarAssetClient,
-    vec, Bytes, Event as _, IntoVal, Map, String, Symbol, TryFromVal, Val,
+    vec,
+    xdr::ToXdr,
+    Bytes, Event as _, IntoVal, Map, String, Symbol, TryFromVal, Val,
 };
 
 const START: u64 = 100_000;
@@ -890,19 +892,139 @@ fn a_token_that_delivers_less_than_promised_is_refused() {
 
 // ---- Storage ----
 
+impl World {
+    /// Ledgers of life left for (the order, the contract itself).
+    fn life(&self, id: u64) -> (u32, u32) {
+        self.env.as_contract(&self.escrow, || {
+            let storage = self.env.storage();
+            (
+                storage.persistent().get_ttl(&DataKey::Order(id)),
+                storage.instance().get_ttl(),
+            )
+        })
+    }
+
+    /// Lets time pass with ledgers closing every 3 seconds, against about 5 today, and checks that
+    /// the order stays stored throughout. The check comes first, because looking at an archived entry
+    /// in a test restores it.
+    fn pass_fast(&self, id: u64, secs: u64) {
+        let ledgers = (secs / 3) as u32;
+        assert!(self.life(id).0 > ledgers, "the order would be archived");
+        self.pass(secs);
+        self.skip_ledgers(ledgers);
+    }
+
+    fn skip_ledgers(&self, ledgers: u32) {
+        let ledger = self.env.ledger();
+        ledger.set_sequence_number(ledger.sequence() + ledgers);
+    }
+
+    fn open_longest(&self) -> u64 {
+        self.try_open(PRICE, &self.rules(), MAX_ACCEPT_WINDOW, MAX_DELIVER_WINDOW)
+            .unwrap()
+    }
+}
+
 #[test]
 fn orders_are_kept_longer_than_they_can_be_active() {
     let w = World::new();
-    let id = w.open();
-    let (order, instance) = w.env.as_contract(&w.escrow, || {
-        let storage = w.env.storage();
-        (
-            storage.persistent().get_ttl(&DataKey::Order(id)),
-            storage.instance().get_ttl(),
-        )
-    });
+    let id = w.open_longest();
     let longest = ((MAX_ACCEPT_WINDOW + MAX_DELIVER_WINDOW + CURE_WINDOW) / 5) as u32;
-    assert!(order > longest && instance > longest);
+    assert!(w.life(id).0 > longest);
+}
+
+#[test]
+fn the_longest_order_is_still_stored_at_every_last_moment() {
+    let w = World::new();
+    let id = w.open_longest();
+    w.pass_fast(id, MAX_ACCEPT_WINDOW);
+    w.accept(id);
+
+    w.pass_fast(id, MAX_DELIVER_WINDOW);
+    assert_eq!(w.unsigned().try_expire(&id), Err(Ok(EscrowError::TooEarly)));
+    w.pass(1);
+    w.unsigned().expire(&id);
+    w.assert_balances(1_000, 0, 0);
+    assert_eq!(w.history(), (0, 1));
+
+    w.pass_fast(id, CURE_WINDOW - 1);
+    assert!(w.cure(id, &w.good()));
+    assert_eq!(w.history(), (0, 0));
+}
+
+/// Even with no `accept` and no `expire` until a day after the cure window would have closed.
+#[test]
+fn a_forgotten_order_is_still_stored_after_its_margin_and_can_be_refunded() {
+    let w = World::new();
+    let id = w.open_longest();
+    let longest = MAX_ACCEPT_WINDOW + MAX_DELIVER_WINDOW + CURE_WINDOW;
+    w.pass_fast(id, longest + DAY - 3);
+    w.unsigned().expire(&id);
+    w.assert_balances(1_000, 0, 0);
+}
+
+/// Archived is not deleted. The network restores the entry for whoever uses it next, so late calls
+/// cost more but no money is lost.
+#[test]
+fn archived_orders_still_refund_pay_out_and_report() {
+    let w = World::new();
+    let (unaccepted, undelivered) = (w.open(), w.accepted());
+    let owed = w.accepted();
+    w.pass(DELIVER_WITHIN + 1);
+    w.set_authorized(&w.buyer, false);
+    w.unsigned().expire(&owed);
+    w.set_authorized(&w.buyer, true);
+    w.assert_balances(700, 300, 0);
+
+    w.skip_ledgers(2_000_000);
+    w.unsigned().expire(&unaccepted);
+    w.unsigned().expire(&undelivered);
+    w.unsigned().claim(&owed);
+    w.assert_balances(1_000, 0, 0);
+    assert_eq!(w.state(unaccepted), State::Lapsed);
+    assert_eq!(w.history(), (0, 2));
+}
+
+#[test]
+fn an_unreported_strike_survives_being_archived() {
+    let (w, alarm) = flaky_world();
+    let id = w.failed();
+    assert!(w.client().order(&id).unreported);
+    w.skip_ledgers(2_000_000);
+    FlakyAlarmClient::new(&w.env, &alarm).set_up(&true);
+    w.unsigned().report(&id);
+    assert!(!w.client().order(&id).unreported);
+}
+
+#[test]
+fn buyers_and_sellers_do_not_pay_to_keep_the_contracts_alive() {
+    let w = World::new();
+    let lives = || {
+        [&w.escrow, &w.alarm].map(|contract| {
+            w.env
+                .as_contract(contract, || w.env.storage().instance().get_ttl())
+        })
+    };
+    let before = lives();
+    let paid = w.accepted();
+    w.deliver(paid, &w.good());
+    let failed = w.failed();
+    w.cure(failed, &w.good());
+    assert_eq!(lives(), before);
+}
+
+/// Shared storage that grew on the first order would be charged to whoever placed it.
+#[test]
+fn the_first_order_adds_nothing_to_the_contracts_own_storage() {
+    let w = World::new();
+    let size = || {
+        w.env.as_contract(&w.escrow, || {
+            w.env.storage().instance().all().to_xdr(&w.env).len()
+        })
+    };
+    let before = size();
+    w.open();
+    assert_eq!(size(), before);
 }
 
 // ---- Dodging a strike ----

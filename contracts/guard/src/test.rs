@@ -582,11 +582,30 @@ fn a_fake_tokens_code_never_runs() {
 }
 
 #[test]
-fn guard_storage_is_kept_alive() {
+fn the_agent_does_not_pay_to_keep_the_guard_alive() {
     let w = World::new();
+    let life = || {
+        w.env
+            .as_contract(&w.guard, || w.env.storage().instance().get_ttl())
+    };
+    let before = life();
     w.buy(1);
-    let ttl = w
-        .env
-        .as_contract(&w.guard, || w.env.storage().instance().get_ttl());
-    assert!(ttl >= REFRESH_BELOW_LEDGERS);
+    assert_eq!(life(), before);
+}
+
+/// If nobody extends a guard, the network restores it for whoever uses it next.
+#[test]
+fn an_archived_guard_keeps_its_money_settings_and_daily_budget() {
+    let w = World::new();
+    w.buy(20);
+    let ledger = w.env.ledger();
+    ledger.set_sequence_number(ledger.sequence() + 2_000_000);
+    assert_eq!(w.balance(&w.guard), FUNDS - 20);
+    let tighter = Caps {
+        per_day: 30,
+        ..caps()
+    };
+    w.as_owner("set_caps", (&tighter,)).set_caps(&tighter);
+    assert_eq!(w.buy(11), Decision::Refused(Why::OverDailyCap));
+    assert_eq!(w.buy(10), Decision::Held(2));
 }

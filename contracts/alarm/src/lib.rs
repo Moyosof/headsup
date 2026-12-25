@@ -5,8 +5,9 @@
 //! for it, and readers choose which reporters they trust. A fake reporter therefore only affects
 //! readers that chose to trust it.
 
-use headsup_interface::alarm::{
-    AlarmError, AlarmInterface, Level, LevelPolicy, Reason, Stats, MAX_REPORTERS,
+use headsup_interface::{
+    alarm::{AlarmError, AlarmInterface, Level, LevelPolicy, Reason, Stats, MAX_REPORTERS},
+    ledgers_to_keep,
 };
 use soroban_sdk::{
     contract, contractevent, contractimpl, contracttype, panic_with_error, Address, Env, Map, Vec,
@@ -14,12 +15,8 @@ use soroban_sdk::{
 
 /// Strikes stored with full details. Live strikes beyond this are only counted.
 pub const MAX_DETAILED_STRIKES: u32 = 20;
-/// Kept well below `KEEP_LEDGERS`, so a record always outlives its strikes.
+/// Keeps the cost of a strike record bounded, and its storage life far below the network's limit.
 pub const MAX_STRIKE_TTL_SECS: u64 = 30 * 24 * 60 * 60;
-
-/// About 60 days at 5 seconds a ledger. Refreshed once it falls below about 45 days.
-const KEEP_LEDGERS: u32 = 1_036_800;
-const REFRESH_BELOW_LEDGERS: u32 = 777_600;
 
 #[contracttype]
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -136,6 +133,7 @@ impl AlarmInterface for Alarm {
             record.overflow_at = now;
         }
         save(&env, &reporter, &seller, &record);
+        keep_for_new_strike(&env, &reporter, &seller);
         StrikeRecorded {
             reporter,
             seller,
@@ -270,7 +268,7 @@ fn load(env: &Env, reporter: &Address, seller: &Address) -> Record {
         overflow: 0,
         overflow_at: 0,
     });
-    let ttl: u64 = env.storage().instance().get(&DataKey::StrikeTtl).unwrap();
+    let ttl = strike_ttl(env);
     let now = env.ledger().timestamp();
     let is_live = |at: u64| now < at.saturating_add(ttl);
 
@@ -288,14 +286,24 @@ fn load(env: &Env, reporter: &Address, seller: &Address) -> Record {
 
 fn save(env: &Env, reporter: &Address, seller: &Address, record: &Record) {
     let key = DataKey::Record(reporter.clone(), seller.clone());
-    let storage = env.storage();
-    storage.persistent().set(&key, record);
-    storage
+    env.storage().persistent().set(&key, record);
+}
+
+/// Pays for the record to outlive the strike just added. Only a new strike needs this: older ones
+/// paid for themselves, and an entry's life never gets shorter.
+///
+/// The contract itself is not extended here. That would charge whoever happened to call for the
+/// contract's code. The deployer or a keeper does it.
+fn keep_for_new_strike(env: &Env, reporter: &Address, seller: &Address) {
+    let key = DataKey::Record(reporter.clone(), seller.clone());
+    let ledgers = ledgers_to_keep(strike_ttl(env));
+    env.storage()
         .persistent()
-        .extend_ttl(&key, REFRESH_BELOW_LEDGERS, KEEP_LEDGERS);
-    storage
-        .instance()
-        .extend_ttl(REFRESH_BELOW_LEDGERS, KEEP_LEDGERS);
+        .extend_ttl(&key, ledgers, ledgers);
+}
+
+fn strike_ttl(env: &Env) -> u64 {
+    env.storage().instance().get(&DataKey::StrikeTtl).unwrap()
 }
 
 #[cfg(test)]
