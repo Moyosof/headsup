@@ -135,3 +135,42 @@ cargo test --workspace --locked
 cargo fmt --check: ok    clippy -D warnings: ok    npm run typecheck: ok
 headsup_alarm.wasm 8610 bytes, headsup_escrow.wasm 15623, headsup_guard.wasm 12778
 ```
+
+## Prompt 5 - testnet: done
+
+### 1. What works now
+`scripts/deploy.sh` builds and deploys the alarm and the escrow, then checks that the code on testnet has the same hash as this build. IDs, wasm hashes and transaction hashes are in `deployments/testnet.json`. A second run found the deployment live and matching, and reused it.
+
+- Alarm: [`CC3Q2MK7VRUXBIHOZYG5V3D7IGBHCGIZW4GLFKMDM65RPFI5FUTQPOLN`](https://stellar.expert/explorer/testnet/contract/CC3Q2MK7VRUXBIHOZYG5V3D7IGBHCGIZW4GLFKMDM65RPFI5FUTQPOLN)
+- Escrow: [`CBJUW4QC3JSQAL5FC3EEPZPFDL6IFJGU6567NKUZ5RGHQTIN4L7CJXBZ`](https://stellar.expert/explorer/testnet/contract/CBJUW4QC3JSQAL5FC3EEPZPFDL6IFJGU6567NKUZ5RGHQTIN4L7CJXBZ)
+
+Two orders of 0.1 testnet XLM, run by hand with throwaway identities. The buyer and both sellers were ours, and the "price" in each record was a made-up test value. Transfers and fees are from Horizon.
+
+| Order | Step | Money moved | Fee (XLM) | Transaction |
+|---|---|---|---|---|
+| 1, paid | open | buyer to escrow, 0.1 | 8.7088425 | [66af015e](https://stellar.expert/explorer/testnet/tx/66af015e2c04af4f101e71de99e9e3f8a06842c21cada48aecc0e1db0456da74) |
+| | accept | none | 0.0007251 | [cf511f4c](https://stellar.expert/explorer/testnet/tx/cf511f4c8531eb8740dc0e7316aa4b9d1ab0546161b773aa95889d687b18a314) |
+| | deliver, valid | escrow to seller, 0.1 | 5.0477624 | [e63de078](https://stellar.expert/explorer/testnet/tx/e63de078aea8d3e8550165ea041ca5018c6235f79024430364c06d916d78140f) |
+| 2, failed | open | buyer to escrow, 0.1 | 0.0707105 | [94754dd3](https://stellar.expert/explorer/testnet/tx/94754dd3287ae44cc6c2369b3382d499cd493287480245c92fdafa0039d8f490) |
+| | accept | none | 0.0007251 | [5a84ab0f](https://stellar.expert/explorer/testnet/tx/5a84ab0fad7a71c912af2a8fa1b3ba1a0220186b92d263f4254889c73e9c9ad7) |
+| | deliver, junk | none, returned false | 0.0004537 | [b9f3df76](https://stellar.expert/explorer/testnet/tx/b9f3df765f5ef66a8e619726475da04c45bbc7bc710c9669a79f964919bc7414) |
+| | expire, sent by a third account | escrow to buyer, 0.1 | 0.0402423 | [e8c7c542](https://stellar.expert/explorer/testnet/tx/e8c7c542643f2c97ec5b179856bca38bb1c4002c6caca7163344a9981c75bd98) |
+
+Read back from the contracts afterwards:
+```
+order 1: state Delivered, bad_attempts 0, unreported false
+order 2: state Failed,    bad_attempts 1, unreported false
+honest seller: delivered 1, live_strikes 0, level New
+faulty seller: delivered 0, live_strikes 1, level Red   (strict policy)
+escrow balance: 0
+```
+
+### 2. What failed or is unfinished
+- **The guard has not run on testnet.** Prompt 5 covers the alarm and the escrow only, so these orders were opened on the escrow directly. The refusal by other agents is proven in tests, not yet on-chain.
+- `scripts/deploy.sh --fresh` has not been run by itself. The first deployment used the same steps.
+
+### 3. Found on testnet
+**The first callers paid very high fees.** The first `open` cost 8.7 XLM and the first `deliver` 5.0 XLM. The same `open` cost 0.07 XLM a minute later. The likely cause, not yet confirmed, is storage rent: our contracts keep themselves alive for about 60 days, and the caller who triggers that pays for the contract code too. By our settings it would come back about every 15 days, for whoever calls next. An honest seller earning 0.1 XLM should not pay 5 XLM. No test showed this, because tests charge no fees.
+
+### 4. What I need from you
+Decide how to handle those fees before Prompt 6. I recommend a much shorter keep-alive for the contract itself, with the deployer or keeper paying to extend it.
