@@ -242,7 +242,7 @@ cargo test --workspace --locked
 cargo fmt --check: ok    clippy -D warnings: ok    npm run typecheck: ok
 ```
 - The longest possible order is still stored at the last second of every deadline, and a day after the cure window. It can be accepted, refunded and cured there. A 7-day strike still reads Red in its last second. Both are tested at 3 seconds a ledger.
-- **If storage runs out, it is archived, not deleted.** The network restores it for whoever uses it next, at their cost. Tests show an archived order still refunds, claims and reports, and an archived strike comes back Red. This is tested in the local test environment and matches Stellar's documentation. I could not see it on testnet, because nothing of ours is old enough yet.
+- **If storage runs out, it is archived, not deleted.** The network restores it for whoever uses it next, at their cost. Tests show an archived order still refunds, claims and reports, and an archived strike comes back Red. This is tested in the local test environment. Our own testnet entries are too new to try it on, so I simulated a read of a stranger's long-unused testnet balance. The network had it down as archived, marked it to be restored, and still returned its 11.11 XLM.
 - I removed the new storage code to see if the tests would notice. At first, three storage tests passed anyway, because the test environment restores archived entries when you look at them. I rewrote them, and now 8 tests fail without that code.
 
 **Tests I had to change, please check:** three older tests demanded that a buyer's or seller's call keep the contract itself alive, which is what you asked me to stop. Two (alarm and escrow) keep their check on orders and strikes. The guard's was replaced by one that checks the opposite. New tests check that no call extends a contract.
@@ -250,3 +250,89 @@ cargo fmt --check: ok    clippy -D warnings: ok    npm run typecheck: ok
 ### 5. Still true
 - **Mainnet would cost more.** Its minimum storage life is about 120 days, against 7 on testnet, so this fix would help far less there. My estimate is about 0.2 XLM an order, not measured. It is in SPEC's honest limits.
 - Testnet now has some unused copies of our contracts from my earlier attempts tonight. They hold no money.
+
+## Prompt 6 - SDK, sellers, keeper and demo: done
+
+### 1. What works now
+`npm run demo` plays the whole story on testnet with five new guards. It needs no API key and no Rust. `npm run verify` then rechecks the saved run without any keys.
+
+This is the run saved in `deployments/last-run.json`. The sellers are ours and the prices they sell are made up. The guards: [Agent 1](https://stellar.expert/explorer/testnet/contract/CBZY2ODVOKMBSJNBOB7ZHUWX4GZSU46RWQW6RUG35HGTKDR2Y2CQB3WF), [Agent 2](https://stellar.expert/explorer/testnet/contract/CDUUHKDR5IAYXVDRRVDZNXDRIYYY35IVJ5OE573NYGEJ6SIVQ7CCQQQ5), [Agent 3](https://stellar.expert/explorer/testnet/contract/CCZABQFFEZ4YZRM6EJ5ROQQ4KUXGBIBPRXWED5JJBGEAUCU7UA2SFASG), [Agent 4](https://stellar.expert/explorer/testnet/contract/CB35MKQASSHA3J4IXWTIQNPTM7GTA7Z5CFXIGBDHYGUXWXVCOBZ6VZBC), [Agent 5](https://stellar.expert/explorer/testnet/contract/CADCQTLIUPONSGE3M7A4GWGVJ7M2KTLVHP3AYIRVCGQS7J66VKAEZCRU).
+
+| Act | What happened | Fee (XLM) | Transaction |
+|---|---|---|---|
+| Act 1 | Agent 1 buys for 0.1 XLM, held as order 4 | 0.0096535 | [0bd9eea4](https://stellar.expert/explorer/testnet/tx/0bd9eea43306283fbc40cd9a004f55b59bcd9ef802e27aa852e7b54f4d6655ff) |
+| Act 1 | Faulty seller accepts order 4 | 0.0004335 | [af138e51](https://stellar.expert/explorer/testnet/tx/af138e514eca10c5de3cd556c34acd6df3e619bd9269bfcda60fe654b2c31416) |
+| Act 1 | Faulty seller delivers order 4: junk, rejected by the contract | 0.0004568 | [1853dc25](https://stellar.expert/explorer/testnet/tx/1853dc25df52d454cf3e24b445426452b4d9af8c51d38907c0c8ada47ceaa450) |
+| Act 1 | Keeper calls expire on order 4 | 0.0097756 | [14830392](https://stellar.expert/explorer/testnet/tx/148303926ed24e37be3cdfc6e4a9dd5cd8f7cdb3b045ae3333056bf4b4464bcc) |
+| Act 1 | Agent 2 refused on-chain: `SellerRed` | 0.0005071 | [d6afb8b7](https://stellar.expert/explorer/testnet/tx/d6afb8b79245385ccec2d28e51c44236959dadf26ef0721ddfa81c8ee9fed384) |
+| Act 1 | Agent 3 refused on-chain: `SellerRed` | 0.0005071 | [0fbf04ce](https://stellar.expert/explorer/testnet/tx/0fbf04ce01687ae870c440aa3e9515fdeb7d6bab6f808f1ce0537c6009dae749) |
+| Act 1 | Agent 4 refused on-chain: `SellerRed` | 0.0005071 | [66bd325b](https://stellar.expert/explorer/testnet/tx/66bd325b83e6e91b756d5045879d1fcaa0c4ae1d545dbd796f6e68d17a2e60dd) |
+| Act 1 | Agent 5 refused on-chain: `SellerRed` | 0.0005071 | [917ef4c2](https://stellar.expert/explorer/testnet/tx/917ef4c2f1b52672f8fe39f8f43f37effc700e81b4f7ed93aa2d9f6895171137) |
+| Act 2 | Agent 2 buys for 0.1 XLM, held as order 5 | 0.0096535 | [796d4202](https://stellar.expert/explorer/testnet/tx/796d4202d56b2746850417521708acb429e099388deac5f91e8e9e6b67112598) |
+| Act 2 | Honest seller accepts order 5 | 0.0004335 | [bb83eaa0](https://stellar.expert/explorer/testnet/tx/bb83eaa0e1f8adfed864a090b9a2348f629d9e33f1be95c7bd557ee002405bb1) |
+| Act 2 | Keeper calls expire on order 5 | 0.0097753 | [a5b9a569](https://stellar.expert/explorer/testnet/tx/a5b9a569f600d275e78a59c3df0f701804645dee853c8631e3019d862d7bc5ab) |
+| Act 2 | Agent 3 refused on-chain: `SellerRed` | 0.0005071 | [13eb4e87](https://stellar.expert/explorer/testnet/tx/13eb4e876659de75d1a90f134a24627557d05fcd2a57b97ea7b78d93d4f6391f) |
+| Act 2 | Honest seller cures order 5 for free: strike removed | 0.0007386 | [de582d13](https://stellar.expert/explorer/testnet/tx/de582d13199b295007bef00329a98e9322520e50c89e01ac675ad0724a656750) |
+| Act 2 | Agent 3 buys for 0.1 XLM, held as order 6 | 0.0096542 | [908b4107](https://stellar.expert/explorer/testnet/tx/908b4107ce9c47628247cdd4abe07f833d15c8285d744405c89518d886a2cd4a) |
+| Act 2 | Honest seller accepts order 6 | 0.0004335 | [12d323a2](https://stellar.expert/explorer/testnet/tx/12d323a2b8711945ead06c246a5ceb5ad9d3ef839a921cf3ed7b95edc02adf42) |
+| Act 2 | Honest seller delivers order 6: valid, seller paid | 0.0012233 | [1e5e6394](https://stellar.expert/explorer/testnet/tx/1e5e63944d532a11c663fac7267ef809691b22001e08ae004d3b4e3ed60edf86) |
+
+In Act 2 the honest seller's outage is simulated: it accepts the order and then does nothing.
+
+```
+  Guard           Before          After           Change
+  Agent 1         5.0000000       5.0000000       0.0000000
+  Agent 2         5.0000000       5.0000000       0.0000000
+  Agent 3         5.0000000       4.9000000       -0.1000000
+  Agent 4         5.0000000       5.0000000       0.0000000
+  Agent 5         5.0000000       5.0000000       0.0000000
+
+  Seller          Earned
+  Faulty seller   0.0000000
+  Honest seller   0.1000000
+
+  28 transactions, 0.5234082 XLM in fees, 205 seconds
+
+npm run verify: 40 checks passed, 0 failed, 0 could not be rechecked.
+```
+Of those fees, 0.37 XLM was the keeper paying to keep the five guards stored until late February. A refusal costs the agent 0.0005.
+
+**Clean clone in a new folder, twice in a row.** Allow about 4 minutes for a run:
+```
+npm ci         28 s
+npm run demo   245 s, all checks passed, agents 2 to 5 refused
+npm run verify 40 checks passed, 0 failed, 0 could not be rechecked.
+npm run demo   236 s, all checks passed, agents 2 to 5 refused
+npm run verify 40 checks passed, 0 failed, 0 could not be rechecked.
+```
+
+### 2. What each part does
+- **SDK:** buy, preview, wait for delivery, read a seller's level, and the seller's side. A seller's `accept` first compares the order on-chain with its own quote, including the token. That closes the hostile-token problem from Prompt 4, for sellers who use the SDK.
+- **Sellers:** two small local web services. They date records 5 seconds before the latest ledger. An honest seller tries again if its connection drops.
+- **Keeper** (`npm run keeper`): calls `expire`, `report` and `claim`, saves delivered records, and pays to keep the contracts stored. During testing it cleaned up an order that a run I had stopped left behind.
+- **Records** are saved to `records/` as soon as the order finishes, by the buyer and again by the keeper. Git ignores that folder.
+
+```
+npm test:  sdk 16 passed   seller 9 passed   keeper 7 passed   market-agent 58 passed   0 failed
+npm run typecheck: ok
+```
+
+### 3. What failed on the way, all fixed
+- The first junk delivery never reached the network. Contracts need record fields in sorted order, and the Stellar SDK does not sort them. Ours now does.
+- A quote with a badly formed price passed our check. A test caught it.
+- Contract errors arrived with no text. Our SDK now names them.
+- Node gives up on a connection after a quarter of a second, too short for this line. The SDK waits longer and retries. It never signs a second purchase: it resends the same one, which the network accepts only once.
+
+I also edited the saved run by hand in five places, and `npm run verify` caught all five. With testnet unreachable, the demo stops with a clear message.
+
+### 4. What is not proven or could surprise you
+- **`report` has not rescued a real missed strike on testnet.** That needs a seller that is itself an attacking contract. The rescue is proven in the contract tests, the keeper's part is tested against a stand-in, and on testnet I only checked that the call reaches the escrow, which answered `NothingToReport`.
+- **After 7 days a strike expires, as designed.** From 1 January the saved faulty seller will read New, not Red. `npm run verify` expects this and says so.
+- RPC servers forget transactions after some days. After that, `verify` can still confirm each transaction succeeded, but not a refusal's exact reason, and it lists what it could not recheck.
+- Each run makes new throwaway keys, stored in `~/.config/headsup`, outside the repo.
+- Testnet itself is wiped from time to time. If that happens, run `scripts/deploy.sh` and then the demo.
+
+### 5. What I need from you
+1. Please look at the three older storage tests I changed (Fees, section 4).
+2. The demo buys for 0.1 XLM, where fees are more than a tenth of the price. A judge may notice. I suggest raising it to 1 XLM before recording the video. The guards' limit for new sellers is 0.5 XLM in the demo, so that would have to go up too.
+3. Nothing is pushed to GitHub, so CI has still never run.
