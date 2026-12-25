@@ -31,10 +31,10 @@ import { Seller, type Step } from '@headsup/seller';
 import { type SavedOrder, type SavedStep, saveRun, txUrl, xlm } from './saved-run.ts';
 
 const XLM = 10_000_000n;
-const PRICE = XLM / 10n;
+const PRICE = XLM;
 const GUARD_FUNDS = 5n * XLM;
 const RECORDS_DIR = join(import.meta.dirname, '../../../records');
-const CAPS = { per_order: XLM, per_day: 2n * XLM, new_seller: XLM / 2n, amber: XLM / 5n, instant: 0n };
+const CAPS = { per_order: PRICE, per_day: 2n * PRICE, new_seller: PRICE, amber: XLM / 5n, instant: 0n };
 
 const started = Date.now();
 const steps: SavedStep[] = [];
@@ -43,8 +43,8 @@ const records: SavedRecord[] = [];
 let act: SavedStep['act'] = 'Setup';
 
 function record(what: string, sent: Omit<Sent<unknown>, 'result'>, paidBy: Keypair, call?: SavedStep['call']) {
-  const { hash: tx, ledger, fee } = sent;
-  steps.push({ act, what, tx, ledger, fee: String(fee), paidBy: paidBy.publicKey(), ...(call ? { call } : {}) });
+  const { hash: tx, ledger, fee, proof } = sent;
+  steps.push({ act, what, tx, ledger, fee: String(fee), paidBy: paidBy.publicKey(), ...(call ? { call, proof } : {}) });
   console.log(`  ${what}\n    ${txUrl(tx)}`);
 }
 

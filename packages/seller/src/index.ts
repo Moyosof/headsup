@@ -21,7 +21,7 @@ export type Behaviour = 'honest' | 'faulty';
 
 export type Step = { orderId: bigint; what: 'accept' | 'deliver' | 'cure'; ok: boolean } & Pick<
   Sent<unknown>,
-  'hash' | 'ledger' | 'fee'
+  'hash' | 'ledger' | 'fee' | 'proof'
 >;
 
 export interface SellerOptions {
@@ -153,8 +153,8 @@ export class Seller {
     return turn;
   }
 
-  #report(orderId: bigint, what: Step['what'], { hash, ledger, fee }: Sent<unknown>, ok: boolean) {
-    this.#options.onStep?.({ orderId, what, ok, hash, ledger, fee });
+  #report(orderId: bigint, what: Step['what'], { hash, ledger, fee, proof }: Sent<unknown>, ok: boolean) {
+    this.#options.onStep?.({ orderId, what, ok, hash, ledger, fee, proof });
   }
 
   #problem(what: string, error: unknown) {

@@ -13,6 +13,7 @@ import {
 import type { AssembledTransaction, Result } from '@stellar/stellar-sdk/contract';
 import { Api, Server } from '@stellar/stellar-sdk/rpc';
 import { EscrowError } from './generated/escrow.ts';
+import { proofOf } from './proof.ts';
 
 // Node gives each address 250 ms to connect, which is too short for a slow line.
 setDefaultAutoSelectFamilyAttemptTimeout(5_000);
@@ -85,6 +86,8 @@ export interface Sent<T> {
   ledger: number;
   /** What the network charged, in stroops. */
   fee: bigint;
+  /** For contract calls: the return value and events, to check against the network later. See proof.ts. */
+  proof?: string;
 }
 
 /** What to pass to a generated client so that it uses our connection. */
@@ -162,7 +165,8 @@ export async function send<T>(
     call.options.parseResultXdr(response.returnValue),
     () => new TransactionFailed(`${what}: ${response.txHash} returned an error`),
   );
-  return { ...receipt(response), result };
+  const proof = proofOf(response.returnValue, response.events.contractEventsXdr[0] ?? []);
+  return { ...receipt(response), result, proof };
 }
 
 /** Sends an ordinary transaction made of `operations`. */

@@ -4,6 +4,7 @@ export * from './deployment.ts';
 export * from './http.ts';
 export * from './keys.ts';
 export * from './network.ts';
+export * from './proof.ts';
 export * from './records.ts';
 export * from './seller.ts';
 export * from './storage.ts';

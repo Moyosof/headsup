@@ -160,7 +160,7 @@ Details settled while building:
 7. **Storage is rented, and whoever extends it pays.** Orders must outlive due + cure window, and alarm records must outlive strike_ttl. The contracts extend only those entries, never themselves: extending a contract also extends its code, and an early version charged one buyer 8.7 XLM for that. See 5.1.
 8. No contract runs by itself. Something must call `expire`. Our keeper does it, and anyone can. Never say "automatic" without this in the README.
 9. **`try_` can hide an attack.** Re-entry errors and call-depth errors are caught by `try_`. A seller that is a contract account can call `expire` from inside its own signature check while the alarm is already running, so the strike fails quietly. Missing footprint and budget errors are not caught; they revert everything.
-10. RPC keeps events only for a limited time. The dashboard must read contract state and a saved run file, not rely on old events.
+10. RPC keeps events only for a limited time. The dashboard must read contract state and a saved run file, not rely on old events. A saved call can still be proven later (section 7).
 
 ### 5.1 Who pays for storage
 - **Buyers and sellers pay only for their own order and strike record.** An order is kept until its cure window closes, plus 1 day. A strike record is kept for the strike's life, plus 1 day. Both are worked out at 3 seconds a ledger, although ledgers take about 5, so a faster network cannot shorten them.
@@ -184,7 +184,7 @@ Details settled while building:
 
 ## 7. The demo: `npm run demo` (testnet, native XLM, no API key)
 **Act 1 - one alarm, everyone safe**
-1. Agent 1 buys from the faulty seller for 0.1 XLM. Money is held.
+1. Agent 1 buys from the faulty seller for 1 XLM. Money is held.
 2. Seller accepts and sends junk. The contract rejects it. The deadline passes.
 3. `expire`: agent 1 is refunded and a strike is recorded.
 4. Agents 2-5 try the same seller. All four are refused on-chain. The seller earned 0.
@@ -192,7 +192,9 @@ Details settled while building:
 **Act 2 - honest sellers recover**
 5. The honest seller misses one deadline, goes Red while still new, then cures it and can sell again.
 
-Setup creates five new guards and two new sellers each time, because a seller struck in an earlier run stays Red for 7 days. Print each transaction link. Save hashes to `deployments/last-run.json`. `npm run verify` rechecks them with read-only calls and no keys. Print a final table of balances before and after, noting that network fees are separate.
+Setup creates five new guards and two new sellers each time, because a seller struck in an earlier run stays Red for 7 days. Print each transaction link. Save hashes to `deployments/last-run.json`. `npm run verify` rechecks them with read-only calls and no keys. The guards' `new_seller` and `per_order` caps equal the price, 1 XLM.
+
+**`verify` must pass on any later day**, although the strike expires after 7 days and RPC servers forget transactions at about the same time. So the demo saves each contract call's return value and events. Horizon keeps the network's SHA-256 hash of exactly those bytes, and `verify` compares the two. That proves the strike, the refund and the refusals. It then says plainly whether the strike is still live or has expired as designed. It trusts Horizon to report the hash honestly, and a testnet reset would erase the evidence. Print a final table of balances before and after, noting that network fees are separate.
 
 ## 8. Honest limits (put these in the README)
 - The contract checks presence, type, size, range and freshness. It cannot tell that a well-formed answer is a lie.
@@ -200,7 +202,7 @@ Setup creates five new guards and two new sellers each time, because a seller st
 - A seller can fake good history by buying from itself, in any token. So v1 ignores history: faked deliveries gain it nothing. The cost falls on honest sellers. One with 1,000 real deliveries is blocked by a single live strike, until it cures or 7 days pass, and it never earns bigger limits.
 - A buyer cannot strike a seller that delivers on time, but one missed deadline now stops all of that seller's guarded sales. Sellers should accept only what they can deliver. An outage that fails more than 20 orders at once leaves overflow strikes, which cannot be cured.
 - The strict default only protects guards that use it. The policy is each owner's choice and is fixed when the guard is created. A guard created with `LevelPolicy::graded()` can be fooled by bought history.
-- **Small purchases cost too much in fees.** Measured on testnet on 25 Dec 2026, straight through the escrow and shared by the buyer, the seller and whoever calls `expire`: a paid order costs 0.0141 XLM in total, and a failed one 0.0203. Buying through a guard costs about the same, and a refusal costs 0.0005. Fees stay under 5% for purchases of about 0.41 XLM or more, and under 1% from about 2 XLM. Our 0.1 XLM demo purchase is too small to make sense: a paid order costs 14% of it.
+- **Small purchases cost too much in fees.** Measured on testnet on 25 Dec 2026, straight through the escrow and shared by the buyer, the seller and whoever calls `expire`: a paid order costs 0.0141 XLM in total, and a failed one 0.0203. Buying through a guard costs about the same, and a refusal costs 0.0005. Fees stay under 5% for purchases of about 0.41 XLM or more, and under 1% from about 2 XLM. In the saved demo run, buying for 1 XLM through a guard, the paid order cost 0.0113 XLM in total (1.1%) and the failed one 0.0203 (2.0%).
 - **Mainnet would cost more.** Its minimum storage life was about 120 days when we read its settings on 25 Dec 2026, against 7 on testnet, so our short storage lives would not help there. We estimate, but have not measured, about 0.2 XLM an order. That needs purchases of 4 to 5 XLM to stay under 5%. Smaller or reused storage entries would be the next step.
 - Someone must keep paying for the contracts' own storage. On testnet, all three contracts' code cost about 21 XLM for 60 days. If nobody pays, the next caller is charged to restore it.
 - Delivered records are public on-chain and limited to 2 KB. Sealed delivery is future work.

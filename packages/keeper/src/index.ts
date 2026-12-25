@@ -40,7 +40,7 @@ export interface Chain {
   now(): Promise<{ sequence: number; time: number }>;
   lastOrderId(): Promise<bigint>;
   orders(ids: bigint[]): Promise<Map<bigint, Order>>;
-  run(job: Job, id: bigint): Promise<Pick<Sent<unknown>, 'hash' | 'ledger' | 'fee'>>;
+  run(job: Job, id: bigint): Promise<Pick<Sent<unknown>, 'hash' | 'ledger' | 'fee' | 'proof'>>;
   saveRecords(fromLedger: number): Promise<number>;
 }
 
@@ -50,6 +50,7 @@ export interface KeeperStep {
   hash: string;
   ledger: number;
   fee: bigint;
+  proof?: string;
 }
 
 export interface KeeperOptions {
@@ -118,8 +119,8 @@ export class Keeper {
       const job = nextJob(current, now, failed);
       if (!job) return;
       const done = await this.#attempt(`${job} order ${id}`, async () => {
-        const { hash, ledger, fee } = await this.#chain.run(job, id);
-        this.#options.onStep?.({ job, orderId: id, hash, ledger, fee });
+        const { hash, ledger, fee, proof } = await this.#chain.run(job, id);
+        this.#options.onStep?.({ job, orderId: id, hash, ledger, fee, proof });
       });
       if (!done) {
         // A payout that keeps failing must not stop a report, so try the other job before resting.

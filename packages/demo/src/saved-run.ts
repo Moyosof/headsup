@@ -12,6 +12,8 @@ export interface SavedStep {
   paidBy: string;
   /** For contract calls: the contract, the function, and the answer the demo saw. */
   call?: { contract: string; fn: string; answer: string };
+  /** For contract calls: the return value and events, which the network keeps a hash of. */
+  proof?: string;
 }
 
 export interface SavedOrder {

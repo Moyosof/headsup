@@ -21,7 +21,7 @@ export interface SavedRecord {
   ledger: number;
 }
 
-function plain(record: Record<string, [string, unknown]>): PlainRecord {
+export function plainRecord(record: Record<string, [string, unknown]>): PlainRecord {
   return Object.fromEntries(
     Object.entries(record).map(([name, [kind, value]]) => [
       name,
@@ -41,7 +41,7 @@ export async function findRecords(escrow: string, fromLedger: number, orderId?: 
     for (const event of page.events) {
       const [how, id] = event.topic.map((topic) => scValToNative(topic)) as [SavedRecord['how'], bigint];
       const { record } = scValToNative(event.value) as { record: Record<string, [string, unknown]> };
-      found.push({ escrow, orderId: String(id), how, record: plain(record), tx: event.txHash, ledger: event.ledger });
+      found.push({ escrow, orderId: String(id), how, record: plainRecord(record), tx: event.txHash, ledger: event.ledger });
     }
     // The server looks through a limited number of ledgers at a time, so a short page is not always
     // the last one. The top half of a cursor's first number is the ledger it has reached.
