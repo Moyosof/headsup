@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { TestnetDown, refusalOf, withRetry } from '../src/network.ts';
+
+const details = (code: number) => `HostError: Error(Contract, #${code}) and a long log`;
+
+test('an escrow error is named only when it must be the escrow that raised it', () => {
+  assert.equal(refusalOf('expire', 'expire', details(7)).message, 'expire: TooEarly');
+  assert.match(refusalOf('claim', 'claim', details(10)).message, /error #10$/);
+  assert.match(refusalOf('buy', 'buy', details(4)).message, /error #4$/);
+});
+
+test('a lost connection is retried, and then reported clearly', async () => {
+  let calls = 0;
+  const flaky = async () => {
+    if (++calls < 2) throw new Error('connection lost');
+    return 'ok';
+  };
+  assert.equal(await withRetry('test', flaky, 2), 'ok');
+  assert.equal(calls, 2);
+  await assert.rejects(
+    withRetry('test', () => Promise.reject(new Error('connection lost')), 1),
+    (error) => error instanceof TestnetDown && /did not answer .*connection lost/.test(error.message),
+  );
+});

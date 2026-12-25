@@ -12,6 +12,7 @@ import {
 } from '@stellar/stellar-sdk';
 import type { AssembledTransaction, Result } from '@stellar/stellar-sdk/contract';
 import { Api, Server } from '@stellar/stellar-sdk/rpc';
+import { EscrowError } from './generated/escrow.ts';
 
 // Node gives each address 250 ms to connect, which is too short for a slow line.
 setDefaultAutoSelectFamilyAttemptTimeout(5_000);
@@ -107,12 +108,34 @@ export class ContractRefused extends Error {
 /** Generated clients wrap the answer of any function that can fail in a `Result`. */
 type Answer<T> = T extends Result<infer Value> ? Value : T;
 
-function answer<T>(what: string, value: T): Answer<T> {
+function unwrap<T>(value: T, refusal: () => Error): Answer<T> {
   const wrapped = value as Partial<Result<Answer<T>>> | null | undefined;
   if (typeof wrapped?.isErr !== 'function') return value as Answer<T>;
   const result = value as Result<Answer<T>>;
-  if (result.isErr()) throw new ContractRefused(`${what}: ${result.unwrapErr().message}`);
+  if (result.isErr()) throw refusal();
   return result.unwrap();
+}
+
+/**
+ * Escrow calls whose error numbers are certain to be the escrow's own. `claim` is missing because it
+ * passes on the token's errors, and guards pass on the escrow's. Those keep the bare number.
+ */
+const ESCROW_CALLS = ['order', 'accept', 'deliver', 'expire', 'cure', 'report'];
+
+export function refusalOf(what: string, method: string, details: string): ContractRefused {
+  const code = Number(/Error\(Contract, #(\d+)\)/.exec(details)?.[1]);
+  const name = ESCROW_CALLS.includes(method)
+    ? (EscrowError as Record<number, { message: string }>)[code]?.message
+    : undefined;
+  return new ContractRefused(`${what}: ${name ?? `the contract refused with error #${code}`}`);
+}
+
+/** What the simulated call answered. Throws if the contract refused it. */
+function answerOf<T>(what: string, call: AssembledTransaction<T>): Answer<T> {
+  return unwrap(call.result, () => {
+    const details = call.simulation && 'error' in call.simulation ? call.simulation.error : '';
+    return refusalOf(what, call.options.method, details);
+  });
 }
 
 /** Reads through a simulation. Nothing is signed or sent, so no key is needed. */
@@ -120,8 +143,7 @@ export async function read<T>(
   what: string,
   build: () => Promise<AssembledTransaction<T>>,
 ): Promise<Answer<T>> {
-  const call = await withRetry(what, build);
-  return answer(what, call.result);
+  return answerOf(what, await withRetry(what, build));
 }
 
 /** Simulates, signs and sends one contract call, then waits for its result. */
@@ -132,11 +154,15 @@ export async function send<T>(
 ): Promise<Sent<Answer<T>>> {
   const call = await withRetry(what, build);
   // This throws if the contract refused the call. Better now than after paying a fee.
-  answer(what, call.result);
+  answerOf(what, call);
   if (!call.built) throw new Error(`${what}: the transaction was not built`);
   const response = await submit(what, call.built, signer);
   if (!response.returnValue) throw new TransactionFailed(`${what}: no return value in ${response.txHash}`);
-  return { ...receipt(response), result: answer(what, call.options.parseResultXdr(response.returnValue)) };
+  const result = unwrap(
+    call.options.parseResultXdr(response.returnValue),
+    () => new TransactionFailed(`${what}: ${response.txHash} returned an error`),
+  );
+  return { ...receipt(response), result };
 }
 
 /** Sends an ordinary transaction made of `operations`. */
