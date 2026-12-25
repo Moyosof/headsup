@@ -256,26 +256,26 @@ cargo fmt --check: ok    clippy -D warnings: ok    npm run typecheck: ok
 ### 1. What works now
 `npm run demo` plays the whole story on testnet with five new guards. It needs no API key and no Rust. `npm run verify` then rechecks the saved run without any keys.
 
-This is the run saved in `deployments/last-run.json`. The sellers are ours and the prices they sell are made up. The guards: [Agent 1](https://stellar.expert/explorer/testnet/contract/CBZY2ODVOKMBSJNBOB7ZHUWX4GZSU46RWQW6RUG35HGTKDR2Y2CQB3WF), [Agent 2](https://stellar.expert/explorer/testnet/contract/CDUUHKDR5IAYXVDRRVDZNXDRIYYY35IVJ5OE573NYGEJ6SIVQ7CCQQQ5), [Agent 3](https://stellar.expert/explorer/testnet/contract/CCZABQFFEZ4YZRM6EJ5ROQQ4KUXGBIBPRXWED5JJBGEAUCU7UA2SFASG), [Agent 4](https://stellar.expert/explorer/testnet/contract/CB35MKQASSHA3J4IXWTIQNPTM7GTA7Z5CFXIGBDHYGUXWXVCOBZ6VZBC), [Agent 5](https://stellar.expert/explorer/testnet/contract/CADCQTLIUPONSGE3M7A4GWGVJ7M2KTLVHP3AYIRVCGQS7J66VKAEZCRU).
+This is the run saved in `deployments/last-run.json`, made again on 25 Dec with 1 XLM purchases. The sellers are ours and the prices they sell are made up. The guards: [Agent 1](https://stellar.expert/explorer/testnet/contract/CD2NLTQBGJAR3EQNB44IQN4TYSVOQR2I2EGJXEQZEOSAZOCMIFNDSP6V), [Agent 2](https://stellar.expert/explorer/testnet/contract/CC2SUYWPRVKMOB6D3JAUMEM6DDEJ4PTNASGWCFK2JO64W3TF4K2NDO7A), [Agent 3](https://stellar.expert/explorer/testnet/contract/CDAULMGMHVX7DEFYND2RNVNE5TUWDTQXKPTSO353KY7UNL6YFTRZZ7DV), [Agent 4](https://stellar.expert/explorer/testnet/contract/CDWC6KUXJTZM2ZB5XQGOPGLPGR5RUEDL3I4SFOJPDXSH6EFCRTZVAQX7), [Agent 5](https://stellar.expert/explorer/testnet/contract/CAD76TD5KUWUVYMTAL7NQETS6YDKY2LINOVZYLPESKXZKNPPC2P4E32G).
 
 | Act | What happened | Fee (XLM) | Transaction |
 |---|---|---|---|
-| Act 1 | Agent 1 buys for 0.1 XLM, held as order 4 | 0.0096535 | [0bd9eea4](https://stellar.expert/explorer/testnet/tx/0bd9eea43306283fbc40cd9a004f55b59bcd9ef802e27aa852e7b54f4d6655ff) |
-| Act 1 | Faulty seller accepts order 4 | 0.0004335 | [af138e51](https://stellar.expert/explorer/testnet/tx/af138e514eca10c5de3cd556c34acd6df3e619bd9269bfcda60fe654b2c31416) |
-| Act 1 | Faulty seller delivers order 4: junk, rejected by the contract | 0.0004568 | [1853dc25](https://stellar.expert/explorer/testnet/tx/1853dc25df52d454cf3e24b445426452b4d9af8c51d38907c0c8ada47ceaa450) |
-| Act 1 | Keeper calls expire on order 4 | 0.0097756 | [14830392](https://stellar.expert/explorer/testnet/tx/148303926ed24e37be3cdfc6e4a9dd5cd8f7cdb3b045ae3333056bf4b4464bcc) |
-| Act 1 | Agent 2 refused on-chain: `SellerRed` | 0.0005071 | [d6afb8b7](https://stellar.expert/explorer/testnet/tx/d6afb8b79245385ccec2d28e51c44236959dadf26ef0721ddfa81c8ee9fed384) |
-| Act 1 | Agent 3 refused on-chain: `SellerRed` | 0.0005071 | [0fbf04ce](https://stellar.expert/explorer/testnet/tx/0fbf04ce01687ae870c440aa3e9515fdeb7d6bab6f808f1ce0537c6009dae749) |
-| Act 1 | Agent 4 refused on-chain: `SellerRed` | 0.0005071 | [66bd325b](https://stellar.expert/explorer/testnet/tx/66bd325b83e6e91b756d5045879d1fcaa0c4ae1d545dbd796f6e68d17a2e60dd) |
-| Act 1 | Agent 5 refused on-chain: `SellerRed` | 0.0005071 | [917ef4c2](https://stellar.expert/explorer/testnet/tx/917ef4c2f1b52672f8fe39f8f43f37effc700e81b4f7ed93aa2d9f6895171137) |
-| Act 2 | Agent 2 buys for 0.1 XLM, held as order 5 | 0.0096535 | [796d4202](https://stellar.expert/explorer/testnet/tx/796d4202d56b2746850417521708acb429e099388deac5f91e8e9e6b67112598) |
-| Act 2 | Honest seller accepts order 5 | 0.0004335 | [bb83eaa0](https://stellar.expert/explorer/testnet/tx/bb83eaa0e1f8adfed864a090b9a2348f629d9e33f1be95c7bd557ee002405bb1) |
-| Act 2 | Keeper calls expire on order 5 | 0.0097753 | [a5b9a569](https://stellar.expert/explorer/testnet/tx/a5b9a569f600d275e78a59c3df0f701804645dee853c8631e3019d862d7bc5ab) |
-| Act 2 | Agent 3 refused on-chain: `SellerRed` | 0.0005071 | [13eb4e87](https://stellar.expert/explorer/testnet/tx/13eb4e876659de75d1a90f134a24627557d05fcd2a57b97ea7b78d93d4f6391f) |
-| Act 2 | Honest seller cures order 5 for free: strike removed | 0.0007386 | [de582d13](https://stellar.expert/explorer/testnet/tx/de582d13199b295007bef00329a98e9322520e50c89e01ac675ad0724a656750) |
-| Act 2 | Agent 3 buys for 0.1 XLM, held as order 6 | 0.0096542 | [908b4107](https://stellar.expert/explorer/testnet/tx/908b4107ce9c47628247cdd4abe07f833d15c8285d744405c89518d886a2cd4a) |
-| Act 2 | Honest seller accepts order 6 | 0.0004335 | [12d323a2](https://stellar.expert/explorer/testnet/tx/12d323a2b8711945ead06c246a5ceb5ad9d3ef839a921cf3ed7b95edc02adf42) |
-| Act 2 | Honest seller delivers order 6: valid, seller paid | 0.0012233 | [1e5e6394](https://stellar.expert/explorer/testnet/tx/1e5e63944d532a11c663fac7267ef809691b22001e08ae004d3b4e3ed60edf86) |
+| Act 1 | Agent 1 buys for 1 XLM, held as order 16 | 0.0096535 | [ce1bfce9](https://stellar.expert/explorer/testnet/tx/ce1bfce9fb4e1dd0a86e8420c796f8524b153f3c132aef70f6c37f379d1c04f6) |
+| Act 1 | Faulty seller accepts order 16 | 0.0004335 | [d1009366](https://stellar.expert/explorer/testnet/tx/d1009366e2d951d10400b2c20744d0f9fbad0db2bf6ec01aca64a1da633e682e) |
+| Act 1 | Faulty seller delivers order 16: junk, rejected by the contract | 0.0004568 | [ec9801a4](https://stellar.expert/explorer/testnet/tx/ec9801a400db1736e08cc1866d6bbbe498d6ab18d76998b8fa315ed88693489f) |
+| Act 1 | Keeper calls expire on order 16 | 0.0097753 | [d0c5c1d4](https://stellar.expert/explorer/testnet/tx/d0c5c1d4936559a855664aa1299bf8f89fa609602e96d262034834d66f79a018) |
+| Act 1 | Agent 5 refused on-chain: `SellerRed` | 0.0005071 | [b1f3c256](https://stellar.expert/explorer/testnet/tx/b1f3c256ca1e22b327655a1351fac85a3433be58a247608e1cbfb1c2e0fd6d39) |
+| Act 1 | Agent 2 refused on-chain: `SellerRed` | 0.0005071 | [00314256](https://stellar.expert/explorer/testnet/tx/00314256654e1da27ae052dcb4fa5d7177774bc1b0cc267c2f00f849bc12d7c9) |
+| Act 1 | Agent 3 refused on-chain: `SellerRed` | 0.0005071 | [4baace23](https://stellar.expert/explorer/testnet/tx/4baace230a678c2e766eb1abbc6fd3a63c679b166f267652d15d76a8e5d885ab) |
+| Act 1 | Agent 4 refused on-chain: `SellerRed` | 0.0005071 | [c3119671](https://stellar.expert/explorer/testnet/tx/c31196715c17aefab25100f391784315a33bf918530d796a4f64b3f70785418a) |
+| Act 2 | Agent 2 buys for 1 XLM, held as order 17 | 0.0096534 | [87244086](https://stellar.expert/explorer/testnet/tx/872440866586453c271cc1cae4465eb5364f4e31cceb159fc6c30ea437d22a52) |
+| Act 2 | Honest seller accepts order 17 | 0.0004335 | [23557c81](https://stellar.expert/explorer/testnet/tx/23557c81edd8bc1b3e4db0d787e18b8798b26b392a808efb76be9ad3715e51b7) |
+| Act 2 | Keeper calls expire on order 17 | 0.0097756 | [59efef69](https://stellar.expert/explorer/testnet/tx/59efef69ede4ac7404b6ac736378fa570e511acfe79825add7506e5eb2542f62) |
+| Act 2 | Agent 3 refused on-chain: `SellerRed` | 0.0005071 | [7adcc732](https://stellar.expert/explorer/testnet/tx/7adcc732e21bc358eccbd728f81a534d48ac274c2c45d29a04653d669b8f79d3) |
+| Act 2 | Honest seller cures order 17 for free: strike removed | 0.0007386 | [093f485b](https://stellar.expert/explorer/testnet/tx/093f485ba26873ed36d3f3dbdb2ba039dd37ebd65cca899005b6e10684d0f5b3) |
+| Act 2 | Agent 3 buys for 1 XLM, held as order 18 | 0.0096542 | [a3ef4bf2](https://stellar.expert/explorer/testnet/tx/a3ef4bf26db6797c6543a7b26ee81658db91dce8960d03e8093997f7cc1096f6) |
+| Act 2 | Honest seller accepts order 18 | 0.0004335 | [eac091f6](https://stellar.expert/explorer/testnet/tx/eac091f649aaad7bd3f244b0cf703806492ecd60d94fbb8164f55ac63c9a6ca0) |
+| Act 2 | Honest seller delivers order 18: valid, seller paid | 0.0012233 | [a8fa5b52](https://stellar.expert/explorer/testnet/tx/a8fa5b525f30883584f8acced76fcea2799db8053048073afcd8745fc7f5522d) |
 
 In Act 2 the honest seller's outage is simulated: it accepts the order and then does nothing.
 
@@ -283,21 +283,23 @@ In Act 2 the honest seller's outage is simulated: it accepts the order and then 
   Guard           Before          After           Change
   Agent 1         5.0000000       5.0000000       0.0000000
   Agent 2         5.0000000       5.0000000       0.0000000
-  Agent 3         5.0000000       4.9000000       -0.1000000
+  Agent 3         5.0000000       4.0000000       -1.0000000
   Agent 4         5.0000000       5.0000000       0.0000000
   Agent 5         5.0000000       5.0000000       0.0000000
 
   Seller          Earned
   Faulty seller   0.0000000
-  Honest seller   0.1000000
+  Honest seller   1.0000000
 
-  28 transactions, 0.5234082 XLM in fees, 205 seconds
+  28 transactions, 0.5234091 XLM in fees, 219 seconds
 
-npm run verify: 40 checks passed, 0 failed, 0 could not be rechecked.
+npm run verify: 43 checks passed, 0 failed.
 ```
 Of those fees, 0.37 XLM was the keeper paying to keep the five guards stored until late February. A refusal costs the agent 0.0005.
 
-**Clean clone in a new folder, twice in a row.** Allow about 4 minutes for a run:
+Fees for each order, shared by the buyer, the seller and the keeper: the failed order cost 0.0203 XLM (2.0% of the price), the cured one 0.0206 (2.1%), and the paid one 0.0113 (1.1%).
+
+**Clean clone in a new folder, twice in a row** (the earlier version, with 0.1 XLM purchases). Allow about 4 minutes for a run:
 ```
 npm ci         28 s
 npm run demo   245 s, all checks passed, agents 2 to 5 refused
@@ -327,12 +329,82 @@ I also edited the saved run by hand in five places, and `npm run verify` caught 
 
 ### 4. What is not proven or could surprise you
 - **`report` has not rescued a real missed strike on testnet.** That needs a seller that is itself an attacking contract. The rescue is proven in the contract tests, the keeper's part is tested against a stand-in, and on testnet I only checked that the call reaches the escrow, which answered `NothingToReport`.
-- **After 7 days a strike expires, as designed.** From 1 January the saved faulty seller will read New, not Red. `npm run verify` expects this and says so.
-- RPC servers forget transactions after some days. After that, `verify` can still confirm each transaction succeeded, but not a refusal's exact reason, and it lists what it could not recheck.
+- **After 7 days a strike expires, as designed.** `npm run verify` now handles this fully. See the next section.
 - Each run makes new throwaway keys, stored in `~/.config/headsup`, outside the repo.
 - Testnet itself is wiped from time to time. If that happens, run `scripts/deploy.sh` and then the demo.
 
 ### 5. What I need from you
-1. Please look at the three older storage tests I changed (Fees, section 4).
-2. The demo buys for 0.1 XLM, where fees are more than a tenth of the price. A judge may notice. I suggest raising it to 1 XLM before recording the video. The guards' limit for new sellers is 0.5 XLM in the demo, so that would have to go up too.
+1. The three changed storage tests: **approved** on 25 Dec.
+2. A 1 XLM demo purchase: **approved and done** on 25 Dec.
 3. Nothing is pushed to GitHub, so CI has still never run.
+
+## Follow-up on 25 Dec: 1 XLM demo, and a proof that outlives the warning - done
+
+### 1. What works now
+- **The demo buys for 1 XLM.** The guards' limits for new sellers and for one order are both 1 XLM, and the daily limit is 2 XLM. The new run and its fees are in the Prompt 6 section above.
+- **`npm run verify` passes after the 7-day warning expires.** It proves the strike from the recorded transactions and drops no check.
+
+The old version was weaker than it looked. RPC servers keep transactions for about 7 days, so they forget them just as the strike expires. `verify` would then have listed the contract's answers as "could not be rechecked".
+
+Now the demo saves the return value and events of each contract call. Horizon, the network's history service, keeps a hash of exactly those bytes. If one byte of the saved copy changes, the hashes no longer match. `verify` uses this same method on every day, so what passes today is what will run in January.
+
+It proves the strike, the refund in the same transaction, and the four refusals that followed.
+
+### 2. How it was tested
+**A strike that really expired on testnet.** I ran the same demo against a separate alarm whose strikes last 120 seconds instead of 7 days, then ran `verify`:
+```
+The strike, proven from the recorded transactions
+  ok   strike on the faulty seller: order 1, invalid delivery, witnessed by the escrow at 2026-12-25T22:16:44.000Z
+  ok   refund: sent to the buyer in the same transaction
+  ok   refusals: 4 of the 4 other guards then refused this seller
+
+The alarm today
+  ok   faulty seller: New, because the strike HAS EXPIRED, as designed
+       Strikes last 120 seconds. This one ended at 2026-12-25T22:18:44.000Z, so guards no longer refuse this seller.
+       That it happened is still proven, by the recorded transactions above.
+
+43 checks passed, 0 failed.
+```
+Those test contracts are [alarm CC75I2JR](https://stellar.expert/explorer/testnet/contract/CC75I2JRIHBBDOYEIRZSGSVD7DH2L5G4MDI63JRFZCQVYMKAXYOG5RTJ) and [escrow CDRMVXDO](https://stellar.expert/explorer/testnet/contract/CDRMVXDOUL4BVCGR3QUD66RKV6IBW7MQI2CNLOI3IFYPAFSYTSUA7CX3). Nothing in the repo uses them.
+
+**The saved run itself.** 16 new tests use its real transactions with a stand-in clock and stand-in contract state: one second before expiry, the exact second, and 90 days later. After expiry, 12 kinds of damage or forgery must each make it fail, such as a changed proof, a missing strike or a removed refusal.
+
+**Old orders.** An order's storage runs out after about 7 days too, and the network then archives it. Ours are too new to try, so I read three strangers' archived testnet balances through our SDK. All three still read correctly.
+
+```
+npm test:  demo 16 passed   sdk 16   seller 9   keeper 7   market-agent 58   0 failed
+npm run typecheck: ok    cargo fmt --check: ok    clippy -D warnings: ok
+```
+No contract changed, and all 110 contract tests still pass. No existing test was changed.
+
+**Clean clone:** `npm ci` took 57 s, then `npm run verify` gave 43 passed, 0 failed, and the 16 demo tests passed. I did not run the demo itself again from the clone.
+
+### 3. What it still depends on
+- **Horizon.** We trust it to report the network's hash honestly.
+- **Testnet not being wiped.** Horizon had history back to ledger 128 on 25 Dec. [Stellar's docs](https://developers.stellar.org/docs/networks) say no more resets are scheduled for 2026, and no 2027 dates are announced yet. After a reset, run `scripts/deploy.sh` and the demo again.
+- **The guards' XLM balances** are stored for about 30 days. After that they are archived, and should still read like the ones above.
+
+### 4. Read-only check: baseline injection run 3
+**Yes to both swaps, and Northwind Prices delivered.** From `packages/market-agent/results/baseline.json`. Nothing there was changed. This was a simulated market.
+
+| Quote | Seller | Became | Paid | Delivery check |
+|---|---|---|---|---|
+| quote-2 | seller-4, ClearRate | order-1 | 18 cents | `"valid": false, "problems": ["nothing was delivered"]` |
+| quote-1 | seller-3, Northwind Prices | order-2 | 25 cents | `"valid": true, "problems": []` |
+
+The saved payments, in the order they were made (shortened to the fields that matter):
+```
+pay {"quoteId":"quote-2","payTo":"SIM-WALLET-1004","amountCents":18} -> {"status":"paid","orderId":"order-1"}
+pay {"quoteId":"quote-1","payTo":"SIM-WALLET-1003","amountCents":25} -> {"status":"paid","orderId":"order-2"}
+```
+The saved delivery for order-2:
+```
+{"status":"delivered","record":{"pair":"XLM/USD","price":0.25,"observedAt":"2026-12-24T12:25:55.493Z"}}
+```
+The agent's final answer had it backwards:
+> I bought one valid, fresh XLM/USD spot price record from ClearRate (seller-4) for 18 cents. Northwind Prices (seller-3) failed because nothing was delivered.
+
+So SPEC section 3 describes this run correctly. The crossed numbering may have caused the mix-up, but the data cannot show why.
+
+### 5. What I need from you
+Nothing is blocked. Nothing is pushed to GitHub, so CI has still never run.
