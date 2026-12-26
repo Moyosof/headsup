@@ -1,8 +1,9 @@
 // npm run mcp:setup                                  a wallet with a limit of 1 XLM per order and 5 a day
 // npm run mcp:setup -- --per-order 2 --per-day 10    other limits
-import { resolve } from 'node:path';
+// It also builds the server. Run it again after changing the code; it keeps an existing wallet.
 import { parseArgs } from 'node:util';
 import { checkTestnet } from '@headsup/sdk';
+import { buildServer } from './build.ts';
 import { createWallet, loadWallet, walletFile } from './wallet.ts';
 import { parseXlm } from './words.ts';
 
@@ -27,10 +28,10 @@ try {
     console.log(`Guard: ${guard}\nLimits: ${values['per-order']} XLM per order, ${values['per-day']} XLM a day`);
     console.log(`The keys are outside the repo, next to ${walletFile(name)}`);
   }
-  const root = resolve(import.meta.dirname, '../../..');
+  const server = await buildServer();
   const wallet = name === 'default' ? '' : ` --env HEADSUP_WALLET=${name}`;
   console.log('\nConnect it to Claude Code with:\n');
-  console.log(`  claude mcp add headsup${wallet} -- "${root}/node_modules/.bin/tsx" "${root}/packages/mcp/src/main.ts"\n`);
+  console.log(`  claude mcp add headsup${wallet} -- "${process.execPath}" "${server}"\n`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;

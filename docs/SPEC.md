@@ -179,7 +179,7 @@ Details settled while building:
 - `seller`: small HTTP service with two test sellers. `honest` returns a valid price record. `faulty` accepts and then sends junk.
 - `keeper`: calls `expire` on overdue orders, `report` on outcomes the alarm missed and `claim` on stuck payouts. Saves delivered records, and pays to keep the contracts stored.
 - `demo`: the story in section 7 (`npm run demo`) and a read-only recheck of a saved run (`npm run verify`).
-- `mcp`: MCP server with tools `check_seller`, `buy`, `order_status`. This is how other AI agents plug in.
+- `mcp`: MCP server with tools `check_seller`, `buy`, `order_status`. This is how other AI agents plug in. The server passes the seller and amount to the guard exactly as the model gave them, so the contract makes the decision. It never opens the owner's key. Each buy is saved to disk with its transaction hash before it is sent, so the same buy sent twice pays once, even after a crash or a lost connection. `npm run agent` lets a real model use it (optional, needs a Gemini key).
 - `web`: one static page (`npm run web`). It tells the story, then shows five agents and one seller: a labelled simulation with Heads Up off, and a labelled replay of the saved run with it on, each agent linked to its real transaction. A "Check a seller" box reads levels live from testnet. The build stops if the saved run does not match the story.
 
 ## 7. The demo: `npm run demo` (testnet, native XLM, no API key)
@@ -197,6 +197,8 @@ Setup creates five new guards and two new sellers each time, because a seller st
 **`verify` must pass on any later day**, although the strike expires after 7 days and RPC servers forget transactions at about the same time. So the demo saves each contract call's return value and events. Horizon keeps the network's SHA-256 hash of exactly those bytes, and `verify` compares the two. That proves the strike, the refund and the refusals. It then says plainly whether the strike is still live or has expired as designed. It trusts Horizon to report the hash honestly, and a testnet reset would erase the evidence. Print a final table of balances before and after, noting that network fees are separate.
 
 ## 8. Honest limits (put these in the README)
+- **A tricked agent can still order from the wrong address, within its limits,** if that address has no warning. The money is held and comes back unless that address accepts and delivers a record that fits the rules. It uses up daily budget.
+- An agent that can read the owner's files could find the owner's key and raise its own limits. Keep that key on another machine.
 - The contract checks presence, type, size, range and freshness. It cannot tell that a well-formed answer is a lie.
 - A bad seller can open a new wallet. New sellers get small caps. This reduces harm; it does not stop it.
 - A seller can fake good history by buying from itself, in any token. So v1 ignores history: faked deliveries gain it nothing. The cost falls on honest sellers. One with 1,000 real deliveries is blocked by a single live strike, until it cures or 7 days pass, and it never earns bigger limits.

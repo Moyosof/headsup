@@ -11,7 +11,6 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
-    "start": "tsx src/main.ts",
     "test:live": "tsx --test --test-concurrency=1 test/live.ts"
   },
   "dependencies": {
@@ -25,6 +24,7 @@
     "@headsup/seller": "0.1.0",
     "@types/node": "^22.20.8",
     "ai": "^7.1.20",
+    "esbuild": "0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   }

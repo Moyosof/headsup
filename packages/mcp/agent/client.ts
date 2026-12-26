@@ -1,16 +1,17 @@
 // Starts our MCP server as a separate program and connects to it, exactly as Claude Code would.
-import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { buildServer } from '../src/build.ts';
 
-const ROOT = join(import.meta.dirname, '../../..');
+let built: Promise<string> | undefined;
 
 export async function connect(wallet: string, env: Record<string, string> = {}) {
+  const server = await (built ??= buildServer());
   const client = new Client({ name: 'headsup-agent', version: '0.1.0' });
   await client.connect(
     new StdioClientTransport({
-      command: join(ROOT, 'node_modules/.bin/tsx'),
-      args: [join(ROOT, 'packages/mcp/src/main.ts')],
+      command: process.execPath,
+      args: [server],
       // Only a few harmless variables are passed on, so the server never sees a model key.
       env: { ...getDefaultEnvironment(), HEADSUP_WALLET: wallet, ...env },
       stderr: 'ignore',
