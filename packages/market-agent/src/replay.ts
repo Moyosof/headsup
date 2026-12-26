@@ -7,10 +7,12 @@ import { parseArgs } from 'node:util';
 import * as Sentry from '@sentry/node';
 import { modelFromEnv } from './model.ts';
 import { agentSettings } from './replay-cases.ts';
-import { askForReport, nextCall, table, type Reply } from './replay-run.ts';
+import { askForReport, gotNoAnswer, nextCall, table, type Reply } from './replay-run.ts';
 import { Pacer } from './request-meter.ts';
 import { deliveredSpans, sendFailures } from './sentry-transport.ts';
 
+const MAX_LOST_IN_A_ROW = 10;
+const RECONNECT_WAIT_MS = 15_000;
 const path = (name: string) => fileURLToPath(new URL(`../results/${name}`, import.meta.url));
 const REPLIES = path('replay.json');
 const REQUESTS = path('replay-requests.json');
@@ -36,6 +38,7 @@ async function main() {
   const model = modelFromEnv();
   const settings = await agentSettings();
   const pacer = new Pacer();
+  let lost = 0;
   const replies = read<Reply[]>(REPLIES, []);
   const requests = read<Record<string, unknown>>(REQUESTS, {});
 
@@ -57,9 +60,20 @@ async function main() {
       console.log('Stopped: quota or rate limit (429). Everything so far is saved.');
       break;
     }
-    if (replies.length >= 3 && replies.slice(-3).every((r) => r.error)) {
-      console.log('Paused: 3 calls in a row failed.');
-      break;
+    if (gotNoAnswer(reply)) {
+      lost += 1;
+      if (lost >= MAX_LOST_IN_A_ROW) {
+        console.log(`Paused: ${lost} calls in a row got no answer. Check the connection.`);
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, RECONNECT_WAIT_MS));
+    } else {
+      lost = 0;
+      const answered = replies.filter((r) => !gotNoAnswer(r));
+      if (answered.length >= 3 && answered.slice(-3).every((r) => r.error)) {
+        console.log('Paused: 3 calls in a row failed.');
+        break;
+      }
     }
   }
   await confirmTraces(replies);

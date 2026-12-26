@@ -101,6 +101,8 @@ test('calls alternate A and B, 240 in all, and an error is tried once more', () 
   const first = { ...nextCall([])!, error } as Reply;
   assert.deepEqual(nextCall([first]), { originalRun: CASES[0].id, variant: 'A', repeat: 1, attempt: 2 });
   assert.equal(nextCall([first, { ...first, attempt: 2 }])!.variant, 'B');
+  const lost = { ...first, error: { name: 'x', statusCode: null } } as Reply;
+  assert.deepEqual(nextCall([lost, lost]), { originalRun: CASES[0].id, variant: 'A', repeat: 1, attempt: 3 });
 });
 
 test('a failed call and a reply that wants another tool are kept, not scored as reports', async () => {

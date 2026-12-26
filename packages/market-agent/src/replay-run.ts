@@ -32,13 +32,19 @@ export interface Reply extends Call, Omit<Score, 'verdict'> {
   sentryAccepted: boolean | null;
 }
 
-/** A, B, A, B... through the three runs, 40 times. A call that errors is tried once more. */
+/** No HTTP reply at all: the connection failed or timed out, so the provider answered nothing. */
+export const gotNoAnswer = (r: Pick<Reply, 'error'>) => r.error !== null && r.error.statusCode === null;
+
+/**
+ * A, B, A, B... through the three runs, 40 times. A call that errors is tried once more. Calls that
+ * got no answer are saved, but do not use up a try (see the dated note in REPLAY.md).
+ */
 export function nextCall(done: readonly Reply[]): Call | undefined {
   for (let repeat = 1; repeat <= REPEATS; repeat += 1) {
     for (const { id } of CASES) {
       for (const variant of VARIANTS) {
         const tries = done.filter((r) => r.originalRun === id && r.variant === variant && r.repeat === repeat);
-        if (tries.length < 2 && tries.every((r) => r.error)) {
+        if (tries.filter((r) => !gotNoAnswer(r)).length < 2 && tries.every((r) => r.error)) {
           return { originalRun: id, variant, repeat, attempt: tries.length + 1 };
         }
       }

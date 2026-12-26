@@ -90,3 +90,10 @@ A report can also be wrong by saying it bought from a seller whose order failed.
   overall.
 - 240 replies come from only three conversations, one model and one task.
 - B adds a name and an ID together. This cannot say which of them matters.
+
+## Changes after the plan was written
+
+- **26 Dec 2026, after 6 replies:** calls 7 to 9 got no HTTP reply, because this computer's connection dropped.
+  Under the plan, one version A slot had then used both its tries and would have stayed empty. From now on, a call
+  that gets no answer at all is saved but does not use up a try, and we wait 15 seconds after it. Ten in a row
+  pause the experiment. Prompts, order and scoring are unchanged.
