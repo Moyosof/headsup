@@ -47,4 +47,5 @@ npm run test:live --workspace packages/mcp    # real contracts on testnet, about
 npm run agent                                 # a real AI model, needs a Gemini key
 ```
 `npm run agent` reads `MODEL_PROVIDER=google`, `MODEL_ID` and `GOOGLE_GENERATIVE_AI_API_KEY` from the environment, or from
-`packages/market-agent/.env`. It saves every run that reaches the model in `results/agent-runs.json`.
+`packages/market-agent/.env`. It saves every run that reaches the model in
+`results/extra-runs.json`. The five original runs are in `results/agent-runs.json`.

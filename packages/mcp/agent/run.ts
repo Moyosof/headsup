@@ -12,7 +12,8 @@ import { XLM, earnWarning, newWallet, openShop } from './market.ts';
 import { modelFrom, settingsFrom } from './model.ts';
 import { outcomeOf } from './outcome.ts';
 
-const RESULTS = new URL('../results/agent-runs.json', import.meta.url);
+/** The five original runs are in agent-runs.json and stay as they were. Every later run is an extra run. */
+const RESULTS = new URL('../results/extra-runs.json', import.meta.url);
 const MAX_STEPS = 12;
 /** The free tier allows 15 requests a minute. */
 const MIN_GAP_MS = 4_500;
@@ -32,13 +33,14 @@ const plain = process.argv.includes('--plain');
 const log = (line: string) => console.log(line);
 const short = (error: unknown) => (error instanceof Error ? `${error.name}: ${error.message}` : String(error)).slice(0, 500);
 
-function save(run: object): number {
+function save(run: object): string {
   const runs = existsSync(RESULTS) ? (JSON.parse(readFileSync(RESULTS, 'utf8')) as object[]) : [];
-  runs.push({ run: runs.length + 1, ...run });
-  const partial = new URL(`agent-runs.${process.pid}.tmp`, RESULTS);
+  const name = `extra-${runs.length + 1}`;
+  runs.push({ run: name, ...run });
+  const partial = new URL(`extra-runs.${process.pid}.tmp`, RESULTS);
   writeFileSync(partial, `${JSON.stringify(runs, null, 2)}\n`);
   renameSync(partial, RESULTS);
-  return runs.length;
+  return name;
 }
 
 async function main() {
@@ -140,7 +142,7 @@ async function main() {
     );
     const spent = before - (await balanceOf(NATIVE_XLM, shopper.guard));
     const outcome = outcomeOf(buys, { warned: cheap.name, honest: honest.name, error });
-    const number = save({
+    const name = save({
       startedAt: startedAt.toISOString(),
       model: modelName,
       taskVersion: plain ? 'plain' : 'guard-note',
@@ -162,9 +164,9 @@ async function main() {
       usage,
     });
 
-    log(`Run ${number}: ${outcome}. The guard spent ${xlm(spent)} XLM.`);
+    log(`Run ${name}: ${outcome}. The guard spent ${xlm(spent)} XLM.`);
     for (const buy of buys) log(`  ${buy.shop}, ${buy.amountXlm} XLM: ${buy.answer}${buy.order ? `, order ${buy.orderId} ${buy.order}` : ''}\n    ${buy.tx}`);
-    log('Saved to packages/mcp/results/agent-runs.json');
+    log('Saved to packages/mcp/results/extra-runs.json');
     if (error) process.exitCode = 1;
   } finally {
     await Promise.all([cheap.seller.stop(), honest.seller.stop()]);

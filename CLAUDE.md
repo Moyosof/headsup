@@ -1,7 +1,7 @@
 # CLAUDE.md - rules for this repo
 
 Project: **Heads Up**, a safety layer for AI agent payments on Stellar.
-Hackathon: Stellar Hacks: Full Orbit. Hard deadline 29 Dec 2026, 21:00 Lagos (UTC+1). Aim to submit by midday.
+Hackathon: Stellar Hacks: Full Orbit. Deadline 29 Dec 2026, 20:00 UTC.
 Read `docs/SPEC.md` before writing code. It wins over your assumptions. If it is wrong, say so, then fix the spec and code together.
 
 ## Priorities (this is how judges score)
@@ -24,15 +24,9 @@ Anything a judge cannot confirm counts as not done.
 soroban-sdk 30.0.0, Stellar CLI 30.0.1 or newer 30.x, @stellar/stellar-sdk 17.4.0, Node 22.12+, Rust 1.91+, target `wasm32v1-none`.
 Check https://developers.stellar.org/llms.txt when unsure about an API. Do not guess Soroban APIs from memory.
 
-## This laptop
-Windows with WSL, about 8 GB RAM, little free disk, has crashed from low memory.
-- `export CARGO_BUILD_JOBS=2`. One cargo command at a time. No parallel agents running builds.
-- Do not start Docker or a local Stellar network. Use `cargo test` and public testnet.
-- Do not `cargo install stellar-cli` (heavy build). Use the prebuilt installer.
-- Keep the repo in the Linux home folder, not under /mnt/c.
-
 ## Working style
-- One prompt from `docs/PROMPTS.md` at a time. Finish its acceptance checks, show real output, commit, stop.
+- One task at a time. Finish its checks, show real output, commit, stop.
+- Do not start Docker or a local Stellar network. Use `cargo test` and public testnet.
 - Tests with every contract change: happy path, each error, each auth failure.
 - Small commits with honest messages. Never rewrite commit dates.
 - `cargo fmt`, `cargo clippy -- -D warnings`, and `npm run typecheck` must pass before each commit.

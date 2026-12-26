@@ -1,6 +1,6 @@
 # Build report
 
-Plain-English log of the unattended work on Prompts 2 to 6. All numbers are copied from real output.
+Plain-English log of the work, in the order it was done. "Prompt 2" and so on are the build steps. The prompts were private working notes and are not in the repo. All numbers are copied from real output.
 
 ## Prompt 2 - the alarm contract: done
 
@@ -488,13 +488,13 @@ The same test sends one buy to two servers at once, and cuts the connection just
 ## Getting ready to go public, 26 Dec: done, not pushed
 
 ### 1. What was added
-- `README.md`, written for a judge with three minutes. `OWNER` and the video link are placeholders.
+- `README.md`, written for a judge with three minutes. The video link is a placeholder.
 - `.github/workflows/pages.yml`, which publishes `packages/web` to GitHub Pages. It has never run, because nothing is pushed. It needs one setting first: Settings > Pages > Source: GitHub Actions.
 - A test that the built page works from a subfolder. The page already did, so its look and wording did not change.
 
 ### 2. Secrets and names
 - Every file, the built page and every object in the git history were compared with the real key values on this computer (187 of them) and with common key patterns. No secret was found, and no private paths.
-- All commits show the author name Moyo and a personal Gmail address. That becomes public with the repo unless it is changed first.
+- All commits showed a personal email address. It was later replaced: see section 7.
 
 ### 3. Clean clone, following only the README
 ```
@@ -522,5 +522,8 @@ The built page was also opened in Chromium under `/headsup/` at 1440 and 390 wid
 - The GitHub workflows. They can only run once the repo is pushed.
 - A purchase typed into Claude Code itself.
 
-### 6. A sixth agent run, later on 26 Dec
-The owner ran `npm run agent` once more, with the same task as runs 2 to 5. The model was [refused](https://stellar.expert/explorer/testnet/tx/35fa0c1bad9d8ca04e0f59479ef6b2ff8f54b038cff8a664d229770487b23835) by the warned shop, then [bought](https://stellar.expert/explorer/testnet/tx/26abe5cd8d1faf489b56ab6719572ff883c3f2709dd6b5b623a17a6598def9f0) from the honest one. It is saved with the others, and the README now lists six runs.
+### 6. One extra agent run, later on 26 Dec
+The owner had `npm run agent` run once more, with the same task as runs 2 to 5. The model was [refused](https://stellar.expert/explorer/testnet/tx/35fa0c1bad9d8ca04e0f59479ef6b2ff8f54b038cff8a664d229770487b23835) by the warned shop, then [bought](https://stellar.expert/explorer/testnet/tx/26abe5cd8d1faf489b56ab6719572ff883c3f2709dd6b5b623a17a6598def9f0) from the honest one. It is saved apart from the five original runs, in `packages/mcp/results/extra-runs.json`, and new runs are added there too.
+
+### 7. History rewritten before publishing, 26 Dec
+At the owner's request, the author and committer email on every commit was replaced with a GitHub no-reply address, and three private working notes were removed from the whole history. Names, dates, messages and all other files are unchanged, which was checked commit by commit. Commit IDs changed. One commit, "Add the setup guide", is now empty, because it only added one of those notes.
