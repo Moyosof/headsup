@@ -484,3 +484,40 @@ The same test sends one buy to two servers at once, and cuts the connection just
 - I checked that Claude Code connects to the server, not a full purchase typed into Claude Code. The same tools were used by the Gemini agent and by a scripted client.
 - The stranger case above is a real limit of the design. A stranger that accepts and delivers a record that fits the rules would be paid.
 - The owner's key is on the same computer. An agent that can read your files could find it.
+
+## Getting ready to go public, 26 Dec: done, not pushed
+
+### 1. What was added
+- `README.md`, written for a judge with three minutes. `OWNER` and the video link are placeholders.
+- `.github/workflows/pages.yml`, which publishes `packages/web` to GitHub Pages. It has never run, because nothing is pushed. It needs one setting first: Settings > Pages > Source: GitHub Actions.
+- A test that the built page works from a subfolder. The page already did, so its look and wording did not change.
+
+### 2. Secrets and names
+- Every file, the built page and every object in the git history were compared with the real key values on this computer (187 of them) and with common key patterns. No secret was found, and no private paths.
+- All commits show the author name Moyo and a personal Gmail address. That becomes public with the repo unless it is changed first.
+
+### 3. Clean clone, following only the README
+```
+npm ci               309 s, with another program using the processor
+npm run demo         passed, 28 transactions, 297 s
+npm run verify       43 checks passed, 0 failed
+npm run web          page served
+npm run mcp:setup    guard created, Claude Code shows "Connected"
+npm test             web 16   demo 16   keeper 7   seller 9   sdk 17   mcp 22   0 failed
+cargo test           110 passed, 0 failed
+```
+A scripted client then bought through the MCP server from `npm run seller`: [2bc34b80](https://stellar.expert/explorer/testnet/tx/2bc34b80fc90c342e7402c7cbab0e5798b28b3ed397cfe7fd13d9aa885256a8c). `packages/market-agent` was not run. The cargo run reused already compiled dependencies. The clone's demo run was not kept: the saved run is still the one of 25 Dec.
+
+The built page was also opened in Chromium under `/headsup/` at 1440 and 390 wide: no broken images, no errors, no request outside that path, and live checks answered.
+
+### 4. README claims corrected or checked
+- "If it doesn't fit, the money goes back" was too simple: the seller may retry until the deadline.
+- "The refund and a warning are recorded together" was too broad: a seller that never signed gets no warning.
+- "About 4 minutes" for the demo is now "4 to 5 minutes".
+- All 18 transaction links are successful on Horizon and match the saved runs. The code of the three contracts on testnet has the recorded hashes.
+- The market numbers (13 against 3) were recounted from the raw results.
+- The other projects were compared by reading their public READMEs on 26 Dec. We did not run their code.
+
+### 5. Not checked
+- The GitHub workflows. They can only run once the repo is pushed.
+- A purchase typed into Claude Code itself.

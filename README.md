@@ -10,8 +10,8 @@ A safety layer for AI agent payments on Stellar. Testnet only, with free test mo
 ## What it does
 
 1. **Hold.** An agent buys through its own guard contract. The money waits in an escrow contract. The seller signs what it will deliver, and by when.
-2. **Check.** The escrow compares what arrived with those terms. If it fits, the seller is paid. If it doesn't, or nothing comes by the deadline, the money goes back.
-3. **Warn.** The refund and a public warning are recorded in the same transaction. Every guard reads the warnings inside its own `buy` call, and refuses a warned seller.
+2. **Check.** The escrow compares what arrived with those terms. If it fits, the seller is paid. If nothing that fits arrives by the deadline, the money goes back.
+3. **Warn.** If the seller had signed and then failed, the refund transaction also records a public warning. A seller that never signed gets none. Every guard reads the warnings inside its own `buy` call and, by default, refuses a warned seller.
 
 An honest seller that slips up can deliver late for free within 24 hours, which clears the warning. Warnings also expire after 7 days.
 
@@ -21,8 +21,8 @@ flowchart LR
   G -->|money held| E[Escrow<br/>checks the delivery]
   S[Seller] -->|accept, deliver| E
   E -->|fits: pay| S
-  E -->|late or junk: refund| G
-  E -->|and a warning| L[(Alarm<br/>shared warnings)]
+  E -->|nothing that fits in time: refund| G
+  E -->|warning, if the seller had signed| L[(Alarm<br/>shared warnings)]
   L -->|read before every purchase| G
   L -->|read| O[Every other guard]
 ```
@@ -38,7 +38,7 @@ git clone https://github.com/OWNER/headsup.git && cd headsup
 npm ci && npm run demo
 ```
 
-This plays the whole story on Stellar testnet in about 4 minutes and prints a link for every transaction. One seller sends junk, agent 1 gets its money back, and agents 2 to 5 are refused on-chain. Then an honest seller misses a deadline, makes good and sells again. The sellers are ours and their data is made up.
+This plays the whole story on Stellar testnet in 4 to 5 minutes and prints a link for every transaction. One seller sends junk, agent 1 gets its money back, and agents 2 to 5 are refused on-chain. Then an honest seller misses a deadline, makes good and sells again. The sellers are ours and their data is made up.
 
 | Command | What it does |
 |---|---|
