@@ -527,3 +527,10 @@ The owner had `npm run agent` run once more, with the same task as runs 2 to 5. 
 
 ### 7. History rewritten before publishing, 26 Dec
 At the owner's request, the author and committer email on every commit was replaced with a GitHub no-reply address, and three private working notes were removed from the whole history. Names, dates, messages and all other files are unchanged, which was checked commit by commit. Commit IDs changed. One commit, "Add the setup guide", is now empty, because it only added one of those notes.
+
+## A live view of the traced agent, 26 Dec: done
+`npm run live -w packages/market-agent` does one real run on the full simulated market, with holds and Sentry tracing on, and tells it in plain English. It is display only: the model, prompts, tools, sellers and rules are unchanged, and it writes no saved results. `tracedRun` gained one optional argument that reports each finished step. Its traces have `run` set to 0, to keep them apart from the experiment.
+
+One real run was made and recorded, at 14:26 UTC. The agent paid QuickTick (nothing came) and PulseData (an old price), got both payments back, then bought a real record from Northwind Prices for 25 cents. Nothing was lost, and the agent's own summary was correct. Trace `ec672f3d95a041f58df908426cf6a13a`. Sentry accepted every model and tool call. The recording is not in the repo.
+
+It took 127 seconds, 60 of them before the first line appeared. The new tests use a mock model: `market-agent` now has 62 passing, 4 of them new.
