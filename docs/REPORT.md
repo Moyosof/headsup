@@ -488,7 +488,7 @@ The same test sends one buy to two servers at once, and cuts the connection just
 ## Getting ready to go public, 26 Dec: done, not pushed
 
 ### 1. What was added
-- `README.md`, written for a judge with three minutes. The video link is a placeholder.
+- `README.md`, written for a judge with three minutes. The two video links were added on 26 December.
 - `.github/workflows/pages.yml`, which publishes `packages/web` to GitHub Pages. It has never run, because nothing is pushed. It needs one setting first: Settings > Pages > Source: GitHub Actions.
 - A test that the built page works from a subfolder. The page already did, so its look and wording did not change.
 
