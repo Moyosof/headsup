@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="565" viewBox="0 0 680 565" role="img" aria-labelledby="t d">
+  <title id="t">How Heads Up works</title>
+  <desc id="d">An AI agent buys through its guard, which checks limits and warnings. The guard sends the money to the escrow, which holds it and checks the delivery. The seller accepts and delivers to the escrow. If the delivery fits, the escrow pays the seller. If nothing that fits arrives in time, it refunds the guard and, if the seller had signed, records a warning in the alarm. The guard reads those shared warnings before every purchase, and every other guard reads them too.</desc>
+  <!-- The card has its own background, so it reads the same in light and dark mode. -->
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d0f13"/></marker>
+  </defs>
+  <style>
+    text { font: 18px "Segoe UI", Helvetica, Arial, sans-serif; fill: #1d0f13; text-anchor: middle }
+    .b { font-weight: 700; font-size: 20px }
+    .w { fill: #fff }
+    .l { text-anchor: start }
+    .r { text-anchor: end }
+    .box { fill: #fff; stroke: #1d0f13; stroke-width: 2 }
+    .escrow { fill: #275a93 }
+    .alarm { fill: #f5c9c4 }
+    .go { fill: none; stroke: #1d0f13; stroke-width: 2.5; marker-end: url(#a) }
+  </style>
+  <rect x="1" y="1" width="678" height="563" rx="14" fill="#fff6e6" stroke="#8a7a70" stroke-width="2"/>
+  <rect class="box" x="20" y="20" width="220" height="56" rx="8"/>
+  <text class="b" x="130" y="55">AI agent</text>
+  <rect class="box" x="20" y="150" width="220" height="80" rx="8"/>
+  <text class="b" x="130" y="185">Guard</text>
+  <text x="130" y="209">limits + warning check</text>
+  <rect class="box" x="450" y="20" width="210" height="56" rx="8"/>
+  <text class="b" x="555" y="55">Seller</text>
+  <rect class="box escrow" x="450" y="150" width="210" height="80" rx="8"/>
+  <text class="b w" x="555" y="185">Escrow</text>
+  <text class="w" x="555" y="209">checks the delivery</text>
+  <path class="go" d="M130 76V148"/>
+  <text class="l" x="142" y="118">buy</text>
+  <path class="go" d="M510 76V148"/>
+  <text class="r" x="498" y="118">accept, deliver</text>
+  <path class="go" d="M575 150V78"/>
+  <text class="l" x="585" y="118">fits: pay</text>
+  <path class="go" d="M240 172H448"/>
+  <text x="345" y="162">money held</text>
+  <path class="go" d="M450 208H242"/>
+  <text x="345" y="232">nothing that fits</text>
+  <text x="345" y="254">in time: refund</text>
+  <path class="box alarm" d="M240 346v78c0 8 45 14 100 14s100-6 100-14v-78"/>
+  <ellipse class="box alarm" cx="340" cy="346" rx="100" ry="14"/>
+  <text class="b" x="340" y="392">Alarm</text>
+  <text x="340" y="417">shared warnings</text>
+  <path class="go" d="M555 230V390H442"/>
+  <text x="550" y="416">warning, if the</text>
+  <text x="550" y="438">seller had signed</text>
+  <path class="go" d="M240 390H130V232"/>
+  <text class="l" x="142" y="294">read before</text>
+  <text class="l" x="142" y="316">every purchase</text>
+  <path class="go" d="M340 438V488"/>
+  <text class="l" x="352" y="470">read</text>
+  <rect class="box" x="230" y="490" width="220" height="54" rx="8"/>
+  <text class="b" x="340" y="524">Every other guard</text>
+</svg>

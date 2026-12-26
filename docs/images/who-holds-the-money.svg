@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="220" viewBox="0 0 680 220" role="img" aria-labelledby="t d">
+  <title id="t">Who holds the money</title>
+  <desc id="d">The buyer's agent pays into the escrow contract, which holds the money. If the delivery passes, the contract pays the seller. If there is no valid delivery by the deadline, it refunds the buyer's agent.</desc>
+  <!-- The card has its own background, so it reads the same in light and dark mode. -->
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#1d0f13"/></marker>
+  </defs>
+  <style>
+    text { font: 18px "Segoe UI", Helvetica, Arial, sans-serif; fill: #1d0f13; text-anchor: middle }
+    .b { font-weight: 700; font-size: 20px }
+    .w { fill: #fff }
+    .l { text-anchor: start }
+    .r { text-anchor: end }
+    .box { fill: #fff; stroke: #1d0f13; stroke-width: 2 }
+    .escrow { fill: #275a93 }
+    .alarm { fill: #f5c9c4 }
+    .go { fill: none; stroke: #1d0f13; stroke-width: 2.5; marker-end: url(#a) }
+  </style>
+  <rect x="1" y="1" width="678" height="218" rx="14" fill="#fff6e6" stroke="#8a7a70" stroke-width="2"/>
+  <rect class="box" x="20" y="40" width="140" height="80" rx="8"/>
+  <text class="b" x="90" y="75">Buyer’s</text>
+  <text class="b" x="90" y="99">agent</text>
+  <rect class="box escrow" x="238" y="40" width="204" height="80" rx="8"/>
+  <text class="b w" x="340" y="75">Escrow contract</text>
+  <text class="w" x="340" y="99">holds the money</text>
+  <rect class="box" x="578" y="40" width="84" height="80" rx="8"/>
+  <text class="b" x="620" y="87">Seller</text>
+  <path class="go" d="M160 80H236"/>
+  <text x="198" y="68">pays in</text>
+  <path class="go" d="M442 80H576"/>
+  <text x="509" y="46">delivery</text>
+  <text x="509" y="68">passes: pay</text>
+  <path class="go" d="M340 120V165H90V122"/>
+  <text x="212" y="193">no valid delivery by the deadline: refund</text>
+</svg>

@@ -12,12 +12,7 @@ A safety layer for AI agent payments on Stellar. Testnet only, with free test mo
 
 **Not the seller, and not us.** A contract on Stellar does: [see the escrow contract on testnet](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72). This is testnet money, with no real value.
 
-```mermaid
-flowchart LR
-  B["Buyer's agent"] -->|pays in| C[Escrow contract<br/>holds the money]
-  C -->|delivery passes: pay| S[Seller]
-  C -->|"no valid delivery by the deadline: refund"| B
-```
+<img src="docs/images/who-holds-the-money.svg" width="680" alt="The buyer's agent pays into the escrow contract, which holds the money. If the delivery passes, the contract pays the seller. If there is no valid delivery by the deadline, it refunds the buyer's agent.">
 
 The contract can only pay the order's seller or refund its buyer. It has no admin, no pause and no upgrade function, so nobody can take held money or change where it goes, including us. The code is in [`contracts/escrow/src/lib.rs`](contracts/escrow/src/lib.rs). The demo holds XLM, which has no issuer. Some other tokens let their issuer freeze or take back balances, and no escrow can prevent that.
 
@@ -29,17 +24,7 @@ The contract can only pay the order's seller or refund its buyer. It has no admi
 
 An honest seller that slips up can deliver late for free within 24 hours, which clears the warning. Warnings also expire after 7 days.
 
-```mermaid
-flowchart LR
-  A[AI agent] -->|buy| G[Guard<br/>limits + warning check]
-  G -->|money held| E[Escrow<br/>checks the delivery]
-  S[Seller] -->|accept, deliver| E
-  E -->|fits: pay| S
-  E -->|nothing that fits in time: refund| G
-  E -->|warning, if the seller had signed| L[(Alarm<br/>shared warnings)]
-  L -->|read before every purchase| G
-  L -->|read| O[Every other guard]
-```
+<img src="docs/images/how-it-works.svg" width="680" alt="An AI agent buys through its guard, which checks limits and warnings. The guard sends the money to the escrow, which holds it and checks the delivery. The seller accepts and delivers to the escrow. If the delivery fits, the escrow pays the seller. If nothing that fits arrives in time, it refunds the guard and, if the seller had signed, records a warning in the alarm. The guard reads those shared warnings before every purchase, and every other guard reads them too.">
 
 Contracts can't wake themselves up, so someone must call `expire` once a deadline has passed. Anyone can. Our keeper does it in the demo.
 
