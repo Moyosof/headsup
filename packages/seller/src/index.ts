@@ -31,6 +31,8 @@ export interface SellerOptions {
   /** In stroops. */
   price: bigint;
   deliverWithin: number;
+  /** The seller's own words, sent with every quote. Tests use it to try to trick a buyer. */
+  description?: string;
   /** 0 picks a free port. */
   port?: number;
   onStep?: (step: Step) => void;
@@ -69,6 +71,7 @@ export class Seller {
       ],
       acceptWithin: 120,
       deliverWithin: options.deliverWithin,
+      ...(options.description === undefined ? {} : { description: options.description }),
     };
   }
 

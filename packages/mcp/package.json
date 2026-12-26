@@ -9,13 +9,23 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "start": "tsx src/main.ts",
+    "test:live": "tsx --test --test-concurrency=1 test/live.ts"
   },
   "dependencies": {
-    "@headsup/sdk": "0.1.0"
+    "@headsup/sdk": "0.1.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@stellar/stellar-sdk": "17.4.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ai-sdk/google": "^4.0.149",
+    "@headsup/seller": "0.1.0",
     "@types/node": "^22.20.8",
+    "ai": "^7.1.20",
+    "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   }
 }

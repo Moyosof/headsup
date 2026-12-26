@@ -31,7 +31,9 @@ const MAX_INCLUSION_FEE = '10000';
 /** How long a signed transaction stays valid, in seconds. */
 const TX_LIFETIME = 60;
 
-export const server = new Server(RPC_URL, { timeout: 15_000 });
+/** Plain http is only for a server on this computer. */
+const isLocal = ['127.0.0.1', 'localhost'].includes(new URL(RPC_URL).hostname);
+export const server = new Server(RPC_URL, { timeout: 15_000, allowHttp: isLocal });
 
 /** Testnet cannot be reached. Show the message to the user as it is. */
 export class TestnetDown extends Error {
@@ -149,17 +151,30 @@ export async function read<T>(
   return answerOf(what, await withRetry(what, build));
 }
 
+/** A signed transaction that has not been sent yet. `validUntil` is in unix seconds. */
+export interface Signed {
+  hash: string;
+  validUntil: number;
+}
+
+/**
+ * Runs after signing and before sending. A caller that saves this can find out later what happened, even
+ * if the connection or the whole program dies in between. If it throws, nothing is sent.
+ */
+export type OnSigned = (signed: Signed) => void | Promise<void>;
+
 /** Simulates, signs and sends one contract call, then waits for its result. */
 export async function send<T>(
   what: string,
   signer: Keypair,
   build: () => Promise<AssembledTransaction<T>>,
+  onSigned?: OnSigned,
 ): Promise<Sent<Answer<T>>> {
   const call = await withRetry(what, build);
   // This throws if the contract refused the call. Better now than after paying a fee.
   answerOf(what, call);
   if (!call.built) throw new Error(`${what}: the transaction was not built`);
-  const response = await submit(what, call.built, signer);
+  const response = await submit(what, call.built, signer, onSigned);
   if (!response.returnValue) throw new TransactionFailed(`${what}: no return value in ${response.txHash}`);
   const result = unwrap(
     call.options.parseResultXdr(response.returnValue),
@@ -217,9 +232,11 @@ async function submit(
   what: string,
   tx: Transaction,
   signer: Keypair,
+  onSigned?: OnSigned,
 ): Promise<Api.GetSuccessfulTransactionResponse> {
   tx.sign(signer);
   const hash = Buffer.from(tx.hash()).toString('hex');
+  await onSigned?.({ hash, validUntil: Number(tx.timeBounds?.maxTime ?? 0) });
   const sendOnce = () =>
     withRetry(what, async () => {
       const reply = await server.sendTransaction(tx);
@@ -248,6 +265,27 @@ async function submit(
     if (look % 15 === 0) await sendOnce();
   }
   throw new TransactionFailed(`${what}: ${hash} did not reach a ledger in time`);
+}
+
+export type Fate =
+  | { state: 'succeeded'; ledger: number; returnValue: xdr.ScVal }
+  /** `failed` and `never` are final: it moved nothing, and it never will. */
+  | { state: 'failed' | 'never' | 'waiting' | 'unknown' };
+
+/** What became of a transaction that was signed earlier. */
+export async function fateOf({ hash, validUntil }: Signed): Promise<Fate> {
+  const found = await withRetry('transaction', () => server.getTransaction(hash));
+  if (found.status === Api.GetTransactionStatus.SUCCESS && found.returnValue) {
+    return { state: 'succeeded', ledger: found.ledger, returnValue: found.returnValue };
+  }
+  if (found.status === Api.GetTransactionStatus.FAILED) return { state: 'failed' };
+  return { state: fateWhenMissing(validUntil, Number(found.oldestLedgerCloseTime), Number(found.latestLedgerCloseTime)) };
+}
+
+/** A missing transaction proves something only if the server still has every ledger it could be in. */
+export function fateWhenMissing(validUntil: number, oldest: number, latest: number): 'never' | 'waiting' | 'unknown' {
+  if (!validUntil || !(oldest <= validUntil - 2 * TX_LIFETIME)) return 'unknown';
+  return latest > validUntil ? 'never' : 'waiting';
 }
 
 /** Asks friendbot for free testnet XLM. */

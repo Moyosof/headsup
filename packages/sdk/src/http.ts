@@ -17,6 +17,7 @@ export function parseQuote(value: unknown): Quote {
     isWhole(quote.amount) &&
     Number.isSafeInteger(quote.acceptWithin) &&
     Number.isSafeInteger(quote.deliverWithin) &&
+    (quote.description === undefined || (typeof quote.description === 'string' && quote.description.length <= 1_000)) &&
     Array.isArray(quote.rules) &&
     quote.rules.every(
       (rule) =>
@@ -26,18 +27,30 @@ export function parseQuote(value: unknown): Quote {
   return quote;
 }
 
-const limits = () => ({ signal: AbortSignal.timeout(90_000), redirect: 'error' as const });
+const limits = (ms: number) => ({ signal: AbortSignal.timeout(ms), redirect: 'error' as const });
 
-export async function fetchQuote(sellerUrl: string): Promise<Quote> {
-  const response = await fetch(new URL('/quote', sellerUrl), limits());
+/** A quote is small. A stranger's server must not be able to fill our memory. */
+async function readSmallJson(response: Response, most = 65_536): Promise<unknown> {
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of response.body ?? []) {
+    size += part.length;
+    if (size > most) throw new Error('the seller sent far too much data');
+    parts.push(part);
+  }
+  return JSON.parse(Buffer.concat(parts).toString('utf8'));
+}
+
+export async function fetchQuote(sellerUrl: string, patienceMs = 90_000): Promise<Quote> {
+  const response = await fetch(new URL('/quote', sellerUrl), limits(patienceMs));
   if (response.status !== 402) throw new Error(`the seller answered ${response.status}, not a 402 quote`);
-  return parseQuote(((await response.json()) as { quote: unknown }).quote);
+  return parseQuote(((await readSmallJson(response)) as { quote?: unknown } | null)?.quote);
 }
 
 /** Tells the seller that an order is waiting. The seller reads the terms from the chain, not from us. */
-export async function notifySeller(sellerUrl: string, orderId: bigint): Promise<void> {
+export async function notifySeller(sellerUrl: string, orderId: bigint, patienceMs = 90_000): Promise<void> {
   const response = await fetch(new URL('/orders', sellerUrl), {
-    ...limits(),
+    ...limits(patienceMs),
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ orderId: String(orderId) }),

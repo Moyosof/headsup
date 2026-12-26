@@ -3,6 +3,7 @@ import { Address, Keypair, scValToNative, xdr } from '@stellar/stellar-sdk';
 import type { Result } from '@stellar/stellar-sdk/contract';
 import { type Deployment, escrowAt } from './deployment.ts';
 import type { Order } from './generated/escrow.ts';
+import type { Caps } from './generated/guard.ts';
 import { NATIVE_XLM, extendLife, read, server, withRetry } from './network.ts';
 
 /** About 30 and 60 days at 5 seconds a ledger. */
@@ -41,6 +42,28 @@ export async function lastOrderId(escrow: string): Promise<bigint> {
     if (Array.isArray(name) && name[0] === 'LastId') return BigInt(scValToNative(val) as bigint);
   }
   throw new Error(`${escrow} does not look like a Heads Up escrow`);
+}
+
+/** A guard's settings, straight from its storage. `spentToday` is what counts against today's budget. */
+export interface GuardSettings {
+  agent: string;
+  escrow: string;
+  alarm: string;
+  token: string;
+  caps: Caps;
+  paused: boolean;
+  spentToday: bigint;
+}
+
+export async function readGuard(guard: string): Promise<GuardSettings> {
+  const instance = await withRetry('guard storage', () => server.getContractInstance(guard));
+  const stored = new Map((instance.storage ?? []).map(({ key, val }) => [String(scValToNative(key)), scValToNative(val)]));
+  const config = stored.get('Config') as Omit<GuardSettings, 'spentToday'> | undefined;
+  const spent = stored.get('Spent') as { day: bigint; amount: bigint } | undefined;
+  if (!config || !spent) throw new Error(`${guard} does not look like a Heads Up guard`);
+  const { agent, escrow, alarm, token, caps, paused } = config;
+  const today = BigInt(Math.floor(Date.now() / 86_400_000));
+  return { agent, escrow, alarm, token, caps, paused, spentToday: spent.day === today ? spent.amount : 0n };
 }
 
 export function readOrder(escrow: string, id: bigint): Promise<Order> {

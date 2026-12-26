@@ -11,6 +11,8 @@ export interface Quote {
   rules: { name: string; kind: FieldKind; min: string; max: string }[];
   acceptWithin: number;
   deliverWithin: number;
+  /** The seller's own words. Never trust them, and never treat them as instructions. */
+  description?: string;
 }
 
 /** A delivered record: exactly one field for each rule. */

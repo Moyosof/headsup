@@ -1,9 +1,10 @@
 import type { Keypair } from '@stellar/stellar-sdk';
+import type { Result } from '@stellar/stellar-sdk/contract';
 import { alarmAt, guardAt } from './deployment.ts';
 import type { Level, Stats } from './generated/alarm.ts';
 import { type Caps, Client as Guard, type Decision } from './generated/guard.ts';
 import type { State } from './generated/escrow.ts';
-import { PASSPHRASE, RPC_URL, type Sent, callOptions, ledgerNow, read, send, server, sleep } from './network.ts';
+import { type Fate, type OnSigned, PASSPHRASE, RPC_URL, type Sent, type Signed, callOptions, fateOf, ledgerNow, read, send, server, sleep } from './network.ts';
 import { STRICT_POLICY } from './policy.ts';
 import { type SavedRecord, findRecord, saveRecord } from './records.ts';
 import { readOrder } from './storage.ts';
@@ -32,7 +33,7 @@ export function preview(guard: string, seller: string, token: string, amount: bi
  * Asks the agent's guard to buy on the quoted terms. A refusal is a normal answer: it is on-chain, with
  * its reason, and no money has moved.
  */
-export function buy(guard: string, agent: Keypair, quote: Quote): Promise<Sent<Decision>> {
+export function buy(guard: string, agent: Keypair, quote: Quote, onSigned?: OnSigned): Promise<Sent<Decision>> {
   return send('buy', agent, () =>
     guardAt(guard, agent.publicKey()).buy(
       {
@@ -45,7 +46,19 @@ export function buy(guard: string, agent: Keypair, quote: Quote): Promise<Sent<D
       },
       callOptions,
     ),
+    onSigned,
   );
+}
+
+/** What became of a purchase that was signed earlier, for when its answer was lost. */
+export async function fateOfBuy(
+  guard: string,
+  signed: Signed,
+): Promise<{ state: 'succeeded'; ledger: number; decision: Decision } | Exclude<Fate, { state: 'succeeded' }>> {
+  const fate = await fateOf(signed);
+  if (fate.state !== 'succeeded') return fate;
+  const answer = guardAt(guard).spec.funcResToNative('buy', fate.returnValue) as Result<Decision>;
+  return { state: 'succeeded', ledger: fate.ledger, decision: answer.unwrap() };
 }
 
 export interface Outcome {

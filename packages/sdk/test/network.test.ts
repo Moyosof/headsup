@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TestnetDown, refusalOf, withRetry } from '../src/network.ts';
+import { TestnetDown, fateWhenMissing, refusalOf, withRetry } from '../src/network.ts';
 
 const details = (code: number) => `HostError: Error(Contract, #${code}) and a long log`;
 
@@ -22,4 +22,13 @@ test('a lost connection is retried, and then reported clearly', async () => {
     withRetry('test', () => Promise.reject(new Error('connection lost')), 1),
     (error) => error instanceof TestnetDown && /did not answer .*connection lost/.test(error.message),
   );
+});
+
+test('a missing transaction is only called dead when the server could not have forgotten it', () => {
+  const validUntil = 10_000;
+  assert.equal(fateWhenMissing(validUntil, 1_000, 10_001), 'never');
+  assert.equal(fateWhenMissing(validUntil, 1_000, 10_000), 'waiting');
+  assert.equal(fateWhenMissing(validUntil, 9_950, 20_000), 'unknown');
+  assert.equal(fateWhenMissing(validUntil, NaN, NaN), 'unknown');
+  assert.equal(fateWhenMissing(0, 1_000, 10_001), 'unknown');
 });
