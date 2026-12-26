@@ -11,7 +11,7 @@ Lets an AI agent, such as Claude Code, buy on **Stellar testnet** through a guar
 ## Connect it to Claude Code
 
 ```
-cd ~/headsup
+cd headsup
 npm ci
 npm run mcp:setup
 ```
