@@ -8,6 +8,9 @@
   "engines": {
     "node": ">=22.12"
   },
+  "exports": {
+    "./saved-run": "./src/saved-run.ts"
+  },
   "scripts": {
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"

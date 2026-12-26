@@ -3,19 +3,29 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Static dashboard.",
+  "description": "The Heads Up page: the story, a replay of a real testnet run, and a live seller check.",
   "license": "MIT",
   "engines": {
     "node": ">=22.12"
   },
   "scripts": {
+    "build": "tsx build.ts",
+    "dev": "tsx build.ts --serve",
+    "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@headsup/sdk": "0.1.0"
+    "@headsup/demo": "0.1.0",
+    "@headsup/sdk": "0.1.0",
+    "@stellar/stellar-sdk": "17.4.0"
   },
   "devDependencies": {
+    "@fontsource-variable/instrument-sans": "6.0.0",
+    "@fontsource/league-gothic": "6.0.0",
     "@types/node": "^22.20.8",
+    "d3-delaunay": "6.0.6",
+    "esbuild": "0.28.2",
+    "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   }
 }

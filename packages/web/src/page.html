@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Heads Up</title>
+<style>
+/*FONTS*/
+:root{--red:#d42f17;--plum:#1d0f13;--bone:#fff6e6;--saffron:#e4a42f;--cobalt:#275a93;--coral:#f58a82;--green:#248c60;--lilac:#ab91c0;
+--jag:polygon(0 5vw,7% 1.6vw,13% 4.2vw,24% .4vw,31% 3.4vw,44% 1.2vw,52% 5vw,63% 1vw,71% 3.8vw,83% 0,91% 3vw,100% .8vw,100% 100%,0 100%)}
+*{box-sizing:border-box;margin:0}html{background:var(--plum);scroll-behavior:smooth}
+body{color:var(--bone);font:560 clamp(17px,1.45vw,22px)/1.42 "Instrument",system-ui,sans-serif;overflow-x:clip}
+img{display:block}a{color:inherit}button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:4px solid var(--bone);outline-offset:4px}.btn:focus-visible{outline-color:var(--red);outline-offset:-7px}.top .btn:not(.is):focus-visible,#check .btn:focus-visible{outline-color:var(--bone)}#check :focus-visible{outline-color:var(--plum)}#check .btn:focus-visible{outline-color:var(--bone)}
+h1,h2,h3,.xl{font-family:"League",Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:.84;letter-spacing:-.012em}
+p{text-wrap:pretty;max-width:34em}
+.nav{position:absolute;z-index:20;inset:0 0 auto;padding:22px clamp(18px,3vw,48px);display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.nav a{pointer-events:auto;text-decoration:none}.nav .n{font:400 30px/1 "League",sans-serif;text-transform:uppercase}
+.btn{display:inline-block;padding:15px 24px 16px;background:var(--bone);color:var(--plum);font-weight:680;text-decoration:none;clip-path:polygon(0 0,100% 6%,97% 100%,3% 92%)}.btn:hover{background:#fff}
+.nav .btn{padding:10px 18px 11px;font-size:16px}
+/* mask */
+#mask{height:360vh;position:relative}.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--red)}
+.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 50%}#s0{opacity:var(--front,1)}
+.gl img,.stage:not(.gl) canvas{display:none}
+.beat{position:absolute;left:clamp(18px,3vw,48px);bottom:clamp(28px,7vh,80px);width:min(31vw,560px);visibility:hidden;opacity:0;transition:opacity .3s,visibility .3s}.beat.on{visibility:visible;opacity:1}
+.beat h1,.beat h2{font-size:min(15.2vw,33vh);margin-bottom:.18em}.beat .btn{margin-top:24px}
+.beat .num{font-size:min(19vw,42vh)}
+/* sections */
+.cut{position:relative;z-index:2;margin-top:-6vw;clip-path:var(--jag)}
+#agent{background:var(--coral);color:var(--plum);min-height:112vh;padding:14vh clamp(18px,3vw,48px) 20vh;display:grid;grid-template-columns:1.15fr .85fr;gap:5vw;align-items:center}
+#agent h2{font-size:min(15vw,29vh);margin-bottom:.2em}#agent p+p{margin-top:.8em}
+.flip{perspective:1500px;justify-self:center;width:min(34vw,62vh)}.turn{position:relative;aspect-ratio:3/4;transform-style:preserve-3d;transform:rotateY(var(--ry,180deg)) rotateZ(var(--rz,0deg))}
+.turn>*{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.turn img{object-fit:cover;clip-path:polygon(0 0,86% 0,100% 11%,100% 100%,12% 100%,0 91%)}
+.order{transform:rotateY(180deg);background:var(--plum);color:var(--bone);padding:12%;display:flex;flex-direction:column;justify-content:space-between;clip-path:polygon(14% 0,100% 0,100% 91%,88% 100%,0 100%,0 11%)}
+.order q{font:400 clamp(44px,5.4vw,92px)/.9 "League",sans-serif;text-transform:uppercase;quotes:none}.order q::before,.order q::after{content:none}
+.panel{position:sticky;top:0;height:100vh;height:100svh;min-height:560px;overflow:hidden}
+.panel img{position:absolute;right:0;top:0;height:100%;width:62%;object-fit:cover;-webkit-mask:linear-gradient(90deg,transparent,#000 34%);mask:linear-gradient(90deg,transparent,#000 34%)}
+.panel h2{position:absolute;left:clamp(14px,2.4vw,40px);top:11vh;font-size:min(37vw,72vh)}
+.panel p{position:absolute;left:clamp(18px,3vw,48px);bottom:7vh;width:min(34em,42vw);font-size:clamp(19px,1.75vw,27px);line-height:1.34}
+.hold{background:var(--saffron);color:var(--plum)}.hold img{object-position:20% 32%}.check{background:var(--green)}.check img{object-position:50% 8%}.warn{background:var(--lilac);color:var(--plum)}.warn img{object-position:40% 20%;width:56%;right:-4%}.warn h2{font-size:min(31vw,72vh)}.warn p{bottom:calc(7vh + 4vw)}
+.steps{position:relative;z-index:3;margin-top:-6vw;clip-path:var(--jag);background:var(--saffron)}
+@supports (overflow:clip){.steps{overflow:clip}}
+/* five */
+#five{background:var(--plum);z-index:4;padding:15vh clamp(18px,3vw,48px) 14vh}
+.top{display:flex;justify-content:space-between;align-items:end;gap:40px;margin-bottom:34px}.top h2{font-size:min(10.5vw,24vh)}.top .btn{flex:none;font-size:20px;padding:20px 30px;background:var(--red);color:var(--bone)}.top .btn:hover{background:#e53a20}.top .btn.is{background:var(--bone);color:var(--plum)}
+.row{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.ag{position:relative;height:min(54vh,44vw);overflow:hidden;clip-path:polygon(0 0,100% 2%,100% 100%,0 98%)}
+.ag img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;transition:filter .5s,transform .7s}
+.ag[data-s=lost] img{filter:grayscale(1) brightness(.42)}.ag[data-s=now] img{transform:scale(1.06)}
+.st{min-height:4.1em;margin-top:12px;line-height:1.25}.st b{display:block;font-weight:700}.st span{color:#dccfd0}.st[data-s=lost] span{color:#ff8a73}.st[data-s=back] span{color:#ffd27a}.st[data-s=safe] span{color:#8fe3b8}
+#him{position:absolute;z-index:3;left:calc((100% + 10px)/5*var(--i,0));top:-18px;width:calc((100% - 40px)/5*.62);aspect-ratio:1;overflow:hidden;transition:left .55s cubic-bezier(.5,0,.2,1),top .55s cubic-bezier(.5,0,.2,1);clip-path:polygon(4% 0,100% 5%,95% 100%,0 93%);background:var(--red)}
+#him img{position:absolute;height:128%;max-width:none;left:-72%;top:-2%}#him img+img{opacity:0}#him.broke img+img{opacity:1}
+.st a{display:inline-block;padding:3px 0;color:var(--bone);text-underline-offset:4px}
+.sim{margin-top:18px;font-size:16px;color:#c9b8ba}
+/* check a seller */
+#check{background:var(--lilac);color:var(--plum);z-index:5;padding:16vh clamp(18px,3vw,48px) 17vh;display:grid;grid-template-columns:1.1fr .9fr;gap:5vw;align-items:center}
+#check h2{font-size:min(12vw,26vh);margin-bottom:.22em}#check .fine{color:inherit}#check form{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin-top:28px}#check label{grid-column:1/-1;font-weight:700}
+#addr{min-width:0;font:560 17px/1.2 "Instrument",system-ui,sans-serif;padding:15px 16px 16px;border:0;border-radius:0;background:var(--bone);color:var(--plum)}#addr::placeholder{color:#6d5a5e}
+#check .btn{background:var(--plum);color:var(--bone)}#check .btn:hover{background:#3a2028}#check .btn[aria-disabled=true]{opacity:.6}
+.try{margin-top:16px}.try button{padding:8px 0;margin-right:10px;text-decoration:underline;text-underline-offset:4px;font-weight:700}
+.ans{background:var(--plum);color:var(--bone);padding:clamp(28px,3.4vw,56px);clip-path:polygon(0 0,86% 0,100% 11%,100% 100%,12% 100%,0 91%);min-height:min(52vh,460px);display:flex;flex-direction:column;justify-content:center;gap:16px}
+.ans h3{font-size:clamp(46px,5.4vw,92px)}.ans[data-tone=stop]{background:var(--red)}.ans[data-tone=clear]{background:var(--green)}.ans[data-tone=care]{background:var(--saffron);color:var(--plum)}
+.ans ul{padding-left:1.1em}.ans li{overflow-wrap:anywhere}#check h2{margin-top:.16em}.live{display:inline-block;align-self:start;font-weight:700;padding:5px 12px 6px;background:var(--bone);color:var(--plum)}
+/* proof */
+#proof{background:var(--cobalt);z-index:6;padding:17vh clamp(18px,3vw,48px) 15vh;min-height:104vh}#proof>img{position:absolute;right:0;bottom:0;height:92%;-webkit-mask:linear-gradient(90deg,transparent,#000 30%);mask:linear-gradient(90deg,transparent,#000 30%)}#proof>div,#proof>p{position:relative;z-index:1}
+.duo{display:grid;grid-template-columns:auto auto;justify-content:start;gap:3vw 5vw;align-items:start}.duo .xl{font-size:min(30vw,56vh)}.duo figure p{margin-top:14px;max-width:12em}.duo>p{grid-column:1/-1;max-width:27em}.duo .less{color:var(--saffron)}
+.fine{margin-top:24px;font-size:17px;font-weight:480;color:#dfeaf6;max-width:32em}
+#limits{background:var(--red);z-index:7;padding:16vh clamp(18px,3vw,48px) 12vh}#limits h2{font-size:min(12vw,26vh);margin-bottom:.45em}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:44px 6vw}dt{font:400 clamp(30px,2.9vw,46px)/1 "League",sans-serif;margin-bottom:10px}dd{max-width:34em}
+@media(max-width:820px){.nav .btn{display:none}
+.stage img,.stage canvas{height:66%;object-position:62% 0;-webkit-mask:linear-gradient(#000 74%,transparent);mask:linear-gradient(#000 74%,transparent)}
+.beat{width:auto;right:18px;bottom:26px}.beat h1,.beat h2{font-size:min(25vw,15vh)}.beat .num{font-size:min(38vw,22vh)}.beat .btn{margin-top:16px}
+#agent{grid-template-columns:1fr;gap:48px;padding-top:15vh;padding-bottom:16vh}#agent h2{font-size:27vw}.flip{width:min(76vw,360px)}.order q{font-size:15vw}
+.panel img{width:100%;height:72%;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}.panel h2{top:auto;bottom:calc(6vh + 7.6em*.38);font-size:46vw}.panel p{width:auto;right:18px;bottom:5vh;min-height:5.4em}
+.panel h2{bottom:calc(5vh + 142px)}.warn p{bottom:calc(5vh + 3vw)}
+.top{display:block}.top h2{font-size:21vw;margin-bottom:22px}.row{grid-template-columns:104px 1fr;gap:10px 16px}.ag{height:104px;grid-column:1}.ag img{object-position:50% 8%}.st{grid-column:2;min-height:0;margin:0;align-self:center;padding-right:84px}#him{left:auto;right:0;width:76px;top:calc(114px*var(--i,0) + 14px)}
+#check{grid-template-columns:1fr;gap:36px;padding-top:14vh;padding-bottom:15vh}#check h2{font-size:21vw}.ans{min-height:0;padding-bottom:44px}#proof{padding-bottom:126vw}#proof>img{height:auto;width:100%;-webkit-mask:linear-gradient(transparent,#000 30%);mask:linear-gradient(transparent,#000 30%)}.warn img{width:100%;right:0}.duo{gap:24px 40px}.duo .xl{font-size:44vw}dl{grid-template-columns:1fr;gap:32px}#limits h2{font-size:20vw}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style></head><body>
+<header class="nav"><a class="n" href="#mask">Heads Up</a><a class="btn" href="#five">Try it</a></header>
+<main>
+<section id="mask"><div class="stage" id="stage"><img id="s1" src="{{s1}}" alt=""><img id="s0" src="{{s0}}" alt="A seller in a smiling white mask"><canvas id="gl" aria-hidden="true"></canvas>
+<div class="beat on"><h1>Looks honest.</h1><p>Your AI agent is about to pay him. Heads Up holds the money until the goods are checked. If he cheats, it warns every other agent.</p></div>
+<div class="beat"><h2>Nothing came.</h2><p>AI agents buy things by themselves now. An agent that pays up front finds out too late.</p></div>
+<div class="beat"><h2 class="num">Half.</h2><p>We gave a real AI agent test money and sent it shopping in a simulated market 15 times. Cheats took 303 of the 603 cents it spent.</p></div></div></section>
+
+<section id="agent" class="cut"><div><h2>It was your money.</h2><p>This is your agent. You gave it one job and a small wallet. It’s quick, cheerful and never tired.</p><p>But it only sees the mask. When it gets cheated, no other agent finds out, so the same seller is free to do it again.</p></div>
+<div class="flip"><div class="turn" id="turn"><img data-art="a3" src="{{a3}}" alt="A cheerful young travel agent, part machine, with goggles and a bag"><div class="order"><span>What you asked for</span><q>Find me a cheap flight to Lisbon.</q><span>It pays for the price data it needs along the way.</span></div></div></div></section>
+
+<div class="steps">
+<section class="panel hold"><img data-art="a1" src="{{a1}}" alt="An agent holding up a gold coin"><h2>Hold</h2><p>Your agent’s money waits in a contract on Stellar. The seller signs what they will deliver, and by when.</p></section>
+<section class="panel check"><img data-art="a4" src="{{a4}}" alt="An agent with a glowing lens over one eye"><h2>Check</h2><p>The contract compares what arrived with what was promised. Good delivery, the seller is paid. Bad or missing, the money goes back.</p></section>
+<section class="panel warn"><img data-art="a5" src="{{a5}}" alt="A small round robot with wide bright eyes"><h2>Warn</h2><p>The contract raises a public warning. Nobody has to accuse anyone. Every agent using Heads Up reads it before paying, and refuses.</p></section></div>
+
+<section id="five" class="cut"><div class="top"><h2 id="fh" aria-live="polite">One cheat. Five victims.</h2><button class="btn" id="go">Turn Heads Up on</button></div>
+<div class="row" id="row"></div><p class="sim" id="sim">A simulation. No real money moves here.</p></section>
+
+<section id="check" class="cut"><div class="ask"><span class="live">Live from testnet</span><h2>Check a seller</h2><p>Paste a seller’s Stellar address. We read its warning level from the contract on Stellar’s test network.</p>
+<form id="cf" novalidate><label for="addr">Seller’s address</label><input id="addr" name="addr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="G…" aria-describedby="fade"><button class="btn" id="cgo">Check</button></form>
+<p class="try">Or try one from the replay: <button type="button" data-seller="faulty">the cheat</button> <button type="button" data-seller="honest">the honest seller</button></p>
+<p class="fine" id="fade">Warnings fade after 7 days, so the cheat from the replay may show as clear today. <a id="struck">See the transaction that recorded its warning</a>.</p></div>
+<div class="ans" id="ans" role="status" data-tone="idle"><h3>No seller checked yet</h3><p>The answer will appear here.</p></div></section>
+
+<section id="proof" class="cut"><img data-art="a2" src="{{a2}}" alt="A stern treasury agent in dark glasses, arms folded"><div class="duo"><figure><div class="xl">13</div><p>failed purchases without the shared warning</p></figure><figure><div class="xl less">3</div><p>with it</p></figure><p>We ran this with real AI agents, five in a row, all facing the same simulated market. Once the first one was cheated, the others mostly stopped falling for it.</p></div>
+<p class="fine">This counts agents two to five, with payments held on both sides. It’s a small test: two groups each way, one AI model, test money.</p></section>
+
+<section id="limits" class="cut"><h2>What we won’t pretend</h2><dl>
+<div><dt>It can’t catch a good lie</dt><dd>If a wrong price looks right and arrives on time, it passes. A cheat can also come back under a new name.</dd></div>
+<div><dt>Nobody can get a good seller blocked</dt><dd>No agent or person can file a report. A warning only comes from a delivery the contract saw fail, on terms the seller signed.</dd></div>
+<div><dt>Honest mistakes can be fixed</dt><dd>A seller who slips up can deliver late, for free, and clear the warning. Warnings also fade after 7 days.</dd></div>
+<div><dt>It runs on Stellar’s test network</dt><dd>The contracts are live there with test money. They haven’t been used with real money yet.</dd></div></dl></section>
+</main><script>/*JS*/</script></body></html>

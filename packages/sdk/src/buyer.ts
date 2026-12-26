@@ -1,20 +1,13 @@
 import type { Keypair } from '@stellar/stellar-sdk';
 import { alarmAt, guardAt } from './deployment.ts';
-import type { Level, LevelPolicy, Stats } from './generated/alarm.ts';
+import type { Level, Stats } from './generated/alarm.ts';
 import { type Caps, Client as Guard, type Decision } from './generated/guard.ts';
 import type { State } from './generated/escrow.ts';
 import { PASSPHRASE, RPC_URL, type Sent, callOptions, ledgerNow, read, send, server, sleep } from './network.ts';
+import { STRICT_POLICY } from './policy.ts';
 import { type SavedRecord, findRecord, saveRecord } from './records.ts';
 import { readOrder } from './storage.ts';
 import { type Quote, rulesOf } from './terms.ts';
-
-/** The strict policy, the same as `LevelPolicy::default()` in the contracts: any live strike is Red. */
-export const STRICT_POLICY: LevelPolicy = {
-  established_after: 0xffff_ffff,
-  max_strikes: 3,
-  min_buyers: 2,
-  red_rate_bps: 1000,
-};
 
 /** What `reporter` has seen of `seller`, and the level a strict guard would give it. */
 export async function levelOf(

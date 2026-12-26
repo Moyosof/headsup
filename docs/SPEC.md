@@ -180,7 +180,7 @@ Details settled while building:
 - `keeper`: calls `expire` on overdue orders, `report` on outcomes the alarm missed and `claim` on stuck payouts. Saves delivered records, and pays to keep the contracts stored.
 - `demo`: the story in section 7 (`npm run demo`) and a read-only recheck of a saved run (`npm run verify`).
 - `mcp`: MCP server with tools `check_seller`, `buy`, `order_status`. This is how other AI agents plug in.
-- `web`: static dashboard, five agent tiles and one seller. Live reads from testnet, plus a clearly labelled replay of a saved real run.
+- `web`: one static page (`npm run web`). It tells the story, then shows five agents and one seller: a labelled simulation with Heads Up off, and a labelled replay of the saved run with it on, each agent linked to its real transaction. A "Check a seller" box reads levels live from testnet. The build stops if the saved run does not match the story.
 
 ## 7. The demo: `npm run demo` (testnet, native XLM, no API key)
 **Act 1 - one alarm, everyone safe**

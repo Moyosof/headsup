@@ -408,3 +408,41 @@ So SPEC section 3 describes this run correctly. The crossed numbering may have c
 
 ### 5. What I need from you
 Nothing is blocked. Nothing is pushed to GitHub, so CI has still never run.
+
+## The web page, 26 Dec: done
+
+### 1. What works now
+`npm run web` builds the approved page and shows it at http://localhost:4030. The result is one file, `packages/web/dist/index.html`, 2.3 MB, that any static host can serve. The old page was only an empty placeholder (`src/index.ts`), and it is gone. The source moved from `packages/web/design` to `packages/web/src` and `packages/web/art`.
+
+- **Five agents.** Off is a simulation and says so. On is labelled "Replay of a real testnet run", and each agent links to its real transaction. The links come from `deployments/last-run.json` when the page is built. If the run does not match the story, the build stops.
+- **Check a seller.** It reads the level live from testnet, with no key. It handles loading, bad addresses, a pasted secret key (never sent), network failure and faded warnings. An outage is never shown as "no warning".
+- **Faded warnings.** The contract leaves these out of its answers, but they stay in its storage for a while. The page reads both, so it can say "Warning faded". Once the seller's next order clears the old entry, it reads "No warning". I tried this on the test alarm from yesterday, whose strike really has expired.
+
+### 2. Where the page and the facts disagreed
+| Before | Now | Why |
+|---|---|---|
+| Nothing came. Money back. | Junk came. Money back. | In the saved run the seller sent junk. Only with Heads Up on |
+| The contract raises a public warning by itself. | The contract raises a public warning. Nobody has to accuse anyone. | Someone must call `expire` first (SPEC 5, trap 8) |
+| ...sent it shopping 15 times. | ...sent it shopping in a simulated market 15 times. | Simulations must be labelled |
+| ...all facing the same market. | ...all facing the same simulated market. | Same |
+
+The other numbers match the saved results: 15 runs, 303 of 603 cents, 13 failed purchases against 3.
+
+### 3. Looks fixed
+- The jagged edge cut off the last line of the "Warn" text at 1440 wide. The text now sits higher.
+- The keyboard focus ring was cut off on the angled buttons. It is now drawn inside them.
+
+### 4. How it was checked
+Viewed at 1440 and 390 wide in Chromium, with live reads. The mask looks the same as the original at both sizes. The page was used with the Tab and Enter keys only, and with reduced motion on. 15 new tests cover the saved run, every level, faded warnings, bad addresses and network failure.
+
+```
+npm test:  web 15 passed   demo 16   sdk 16   seller 9   keeper 7   0 failed
+cargo test: 110 passed, 0 failed    types, fmt, clippy: ok
+npm run verify: 43 checks passed, 0 failed.
+```
+As asked, `packages/market-agent` was not changed or run, so its tests were left out.
+
+### 5. Not checked
+- No real phone, no Safari or Firefox, and no screen reader.
+- The page needs the public testnet server for live checks. Everything else works offline.
+- Green and Amber cannot appear today, because the page uses the strict policy. Their wording is tested only.
