@@ -534,3 +534,12 @@ At the owner's request, the author and committer email on every commit was repla
 One real run was made and recorded, at 14:26 UTC. The agent paid QuickTick (nothing came) and PulseData (an old price), got both payments back, then bought a real record from Northwind Prices for 25 cents. Nothing was lost, and the agent's own summary was correct. Trace `ec672f3d95a041f58df908426cf6a13a`. Sentry accepted every model and tool call. The recording is not in the repo.
 
 It took 127 seconds, 60 of them before the first line appeared. The new tests use a mock model: `market-agent` now has 62 passing, 4 of them new.
+
+## Who holds the money, 26 Dec: done
+Question: can anyone, including us, take held money, redirect it, upgrade the escrow or pause it? No.
+
+- **Source:** `contracts/escrow/src/lib.rs` moves money out in two places, `settle` and `claim`. `settle` is only called with the order's seller, after a valid delivery, or its buyer, after a deadline. `claim` only retries a payment that `settle` could not send, to the same address. No function changes an order's buyer, seller or amount. The constructor stores the alarm's address and no owner.
+- **Deployed code:** the escrow on testnet has the hash `a6b78022...a2dd80`, and a fresh build of this source gives the same hash. It exports only `accept`, `claim`, `cure`, `deliver`, `expire`, `open`, `order`, `report` and the constructor. It never calls the host function that replaces a contract's code.
+- **Limits:** someone must call `expire` after a deadline, and anyone can. A token whose issuer can freeze or take back balances keeps that power inside the escrow. The demo uses XLM, which has no issuer.
+
+The page's Hold screen and the README now say who holds the money and link to the contract. A test checks that the page's link is the deployed escrow.

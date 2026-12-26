@@ -20,5 +20,8 @@ test('the built page works from a subfolder: every link is inside the page or a 
   assert.ok(links.length > 10, 'found the links to check');
   for (const link of links) assert.match(link, /^(#|data:|https:\/\/)/, `not safe in a subfolder: ${link.slice(0, 80)}`);
   for (const id of links.filter((link) => link.startsWith('#'))) assert.ok(markup.includes(`id="${id.slice(1)}"`), `${id} goes nowhere`);
+  const { escrow } = JSON.parse(readFileSync(join(web, '../../deployments/testnet.json'), 'utf8')) as { escrow: { id: string } };
+  const contract = markup.match(/<a href="([^"]*)"[^>]*>See the contract on Stellar<\/a>/)?.[1];
+  assert.equal(contract, `https://stellar.expert/explorer/testnet/contract/${escrow.id}`, 'the contract link opens the deployed escrow');
   assert.ok(!page.includes('{{') && !page.includes('/*JS*/') && !page.includes('/*FONTS*/'), 'every placeholder was filled in');
 });

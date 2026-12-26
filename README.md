@@ -8,6 +8,19 @@ A safety layer for AI agent payments on Stellar. Testnet only, with free test mo
 - **How tracing the agent led to this:** https://youtu.be/F6y5kxEpkL0 (video)
 - **Demo video:** _(placeholder)_
 
+## Who holds the money?
+
+**Not the seller, and not us.** A contract on Stellar does: [see the escrow contract on testnet](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72). This is testnet money, with no real value.
+
+```mermaid
+flowchart LR
+  B["Buyer's agent"] -->|pays in| C[Escrow contract<br/>holds the money]
+  C -->|delivery passes: pay| S[Seller]
+  C -->|"no valid delivery by the deadline: refund"| B
+```
+
+The contract can only pay the order's seller or refund its buyer. It has no admin, no pause and no upgrade function, so nobody can take held money or change where it goes, including us. The code is in [`contracts/escrow/src/lib.rs`](contracts/escrow/src/lib.rs). The demo holds XLM, which has no issuer. Some other tokens let their issuer freeze or take back balances, and no escrow can prevent that.
+
 ## What it does
 
 1. **Hold.** An agent buys through its own guard contract. The money waits in an escrow contract. The seller signs what it will deliver, and by when.

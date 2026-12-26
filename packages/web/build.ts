@@ -8,6 +8,7 @@ import { loadRun } from '@headsup/demo/saved-run';
 import { replayOf } from './src/replay.ts';
 
 const PORT = 4030;
+const replay = replayOf(loadRun());
 const here = (path: string) => join(import.meta.dirname, path);
 const base64 = (path: string) => readFileSync(path).toString('base64');
 const font = (file: string) => base64(createRequire(import.meta.url).resolve(file));
@@ -24,13 +25,14 @@ const bundle = buildSync({
   format: 'iife',
   platform: 'browser',
   target: 'es2022',
-  define: { REPLAY: JSON.stringify(replayOf(loadRun())), global: 'globalThis' },
+  define: { REPLAY: JSON.stringify(replay), global: 'globalThis' },
 });
 // These would end the script early inside a page.
 const script = bundle.outputFiles[0]!.text.replace(/<\/script/g, '<\\/script').replace(/<!--/g, '<\\!--');
 
 const page = readFileSync(here('src/page.html'), 'utf8')
   .replace('/*FONTS*/', () => fonts)
+  .replace('{{escrowUrl}}', `https://stellar.expert/explorer/testnet/contract/${replay.escrow}`)
   .replace(/\{\{(\w+)\}\}/g, (_, name: string) => `data:image/jpeg;base64,${base64(here(`art/${name}.jpg`))}`)
   .replace('/*JS*/', () => script);
 mkdirSync(here('dist'), { recursive: true });
