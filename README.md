@@ -5,6 +5,7 @@
 A safety layer for AI agent payments on Stellar. Testnet only, with free test money.
 
 - **Demo page:** https://moyosof.github.io/headsup/ (or run it yourself with `npm run web`)
+- **How tracing the agent led to this:** https://youtu.be/F6y5kxEpkL0 (video)
 - **Demo video:** _(placeholder)_
 
 ## What it does

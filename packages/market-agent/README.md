@@ -18,6 +18,8 @@ npm run demo -w packages/market-agent       # view saved runs at http://localhos
 - `EXPERIMENT.md`: the baseline experiment, planned before it was run.
 - `npm run experiment -w packages/market-agent -- --plan hold --limit 1`: the next planned run,
   traced in Sentry. Plans are `baseline`, `hold` and `relay`. Needs `SENTRY_DSN`.
+- `npm run live -w packages/market-agent`: one real run on the full market with holds and tracing on,
+  explained in plain English as it happens. Display only: it saves nothing. Needs a model key and `SENTRY_DSN`.
 - `src/backend.ts`: the `MarketBackend` interface. A Stellar version can replace the simulation.
 - `src/wallet.ts`: budget and per-payment cap, enforced in code.
 - `src/hold-market.ts`: the fix. Holds each payment until the delivery passes a check in code.

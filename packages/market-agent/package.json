@@ -9,6 +9,7 @@
   "scripts": {
     "start": "tsx --import ./src/load-env.ts src/run.ts",
     "experiment": "tsx --import ./src/instrument.ts src/experiment.ts",
+    "live": "tsx --import ./src/instrument.ts src/live.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "demo": "tsx demo/server.ts",

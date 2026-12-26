@@ -32,6 +32,8 @@ export async function tracedRun(
   plan: RunPlan,
   baseModel: Parameters<RequestMeter['wrap']>[0],
   pacer: Pacer,
+  /** Told about each step as it ends. For display only. */
+  watch?: (step: StepLog) => void,
 ) {
   const { scenario, run, version, relay } = plan;
   const conversationId = randomUUID();
@@ -75,7 +77,10 @@ export async function tracedRun(
             backend,
             wallet,
             beforeStep: pace,
-            onStep: (step) => steps.push(step),
+            onStep: (step) => {
+              steps.push(step);
+              watch?.(step);
+            },
           });
           ({ answer, hitStepLimit } = done);
         } catch (error) {
