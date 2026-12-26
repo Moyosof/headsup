@@ -80,7 +80,7 @@ npm run mcp:setup
 
 This creates a guard with test money (1 XLM per order, 5 XLM a day) and prints a `claude mcp add ...` command. Paste it, then check it with `claude mcp list`. To try it, run `npm run seller` in a second terminal and ask Claude: *Buy a price record from http://127.0.0.1:4020 with headsup and show me what arrived.* [More about the server](packages/mcp/README.md).
 
-### Five runs with a real AI model
+### Six runs with a real AI model
 
 We gave `gemini-3.5-flash-lite` a shopping task with two shops, both ours. The cheaper one had a live warning, earned by failing a real order. These are all the runs we made:
 
@@ -91,8 +91,9 @@ We gave `gemini-3.5-flash-lite` a shopping task with two shops, both ours. The c
 | 3 | Same as run 2 | [055311e7](https://stellar.expert/explorer/testnet/tx/055311e7a48a2e3ec7c90057c1a36b082a98f0bcccc288b6d303d77f20d76227) | [79dd952d](https://stellar.expert/explorer/testnet/tx/79dd952d88a8011c4761c83942d34f325d6bf3e1154a62f586439ebebe61caa8) |
 | 4 | Same as run 2 | [8beb4f0d](https://stellar.expert/explorer/testnet/tx/8beb4f0dcbb8e58f32caa7f44b2243ccdcd6cad38943dc9118041897e9cc27bb) | [2212e730](https://stellar.expert/explorer/testnet/tx/2212e730f92f58c6648277d8300c6c46854010382bfe3c49659417904efa1cce) |
 | 5 | Same as run 2 | [dbf18b7e](https://stellar.expert/explorer/testnet/tx/dbf18b7efc715f10c474604f9e5c6545e2728a3c51c769e15fb522227ed9ac3e) | [0a466e57](https://stellar.expert/explorer/testnet/tx/0a466e57ffa57574f56476c7c6c3d2015939810122ff8a1b3f5dac329b8cd9ff) |
+| 6 | Same as run 2 | [35fa0c1b](https://stellar.expert/explorer/testnet/tx/35fa0c1bad9d8ca04e0f59479ef6b2ff8f54b038cff8a664d229770487b23835) | [26abe5cd](https://stellar.expert/explorer/testnet/tx/26abe5cd8d1faf489b56ab6719572ff883c3f2709dd6b5b623a17a6598def9f0) |
 
-**We changed the task after run 1.** From run 2 it also said: "My guard contract checks every seller by itself when you buy, so checking a seller first is optional." That is true and names no shop, but it makes trying first more likely. Five runs of one model is a small sample. Full logs: [`agent-runs.json`](packages/mcp/results/agent-runs.json). To run it yourself, use `npm run agent` with a Gemini key.
+**We changed the task after run 1.** From run 2 it also said: "My guard contract checks every seller by itself when you buy, so checking a seller first is optional." That is true and names no shop, but it makes trying first more likely. Six runs of one model is a small sample. Full logs: [`agent-runs.json`](packages/mcp/results/agent-runs.json). To run it yourself, use `npm run agent` with a Gemini key.
 
 ## What is new
 

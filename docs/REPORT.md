@@ -521,3 +521,6 @@ The built page was also opened in Chromium under `/headsup/` at 1440 and 390 wid
 ### 5. Not checked
 - The GitHub workflows. They can only run once the repo is pushed.
 - A purchase typed into Claude Code itself.
+
+### 6. A sixth agent run, later on 26 Dec
+The owner ran `npm run agent` once more, with the same task as runs 2 to 5. The model was [refused](https://stellar.expert/explorer/testnet/tx/35fa0c1bad9d8ca04e0f59479ef6b2ff8f54b038cff8a664d229770487b23835) by the warned shop, then [bought](https://stellar.expert/explorer/testnet/tx/26abe5cd8d1faf489b56ab6719572ff883c3f2709dd6b5b623a17a6598def9f0) from the honest one. It is saved with the others, and the README now lists six runs.
