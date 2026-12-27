@@ -288,7 +288,26 @@ export function fateWhenMissing(validUntil: number, oldest: number, latest: numb
   return latest > validUntil ? 'never' : 'waiting';
 }
 
-/** Asks friendbot for free testnet XLM. */
+/**
+ * Repeats `look` until it works. For something that is known to exist but that the RPC server, which can
+ * run behind the rest of the network, may not show yet.
+ */
+export async function waitUntilSeen(what: string, look: () => Promise<unknown>, patienceMs = 90_000, everyMs = 2_000): Promise<void> {
+  for (const giveUpAt = Date.now() + patienceMs; ; await sleep(everyMs)) {
+    try {
+      await look();
+      return;
+    } catch (error) {
+      if (Date.now() < giveUpAt) continue;
+      throw new TestnetDown(
+        `Stellar testnet is running behind (${what}): ${describe(error)}. ` +
+          'Check https://status.stellar.org, then run this again.',
+      );
+    }
+  }
+}
+
+/** Asks friendbot for free testnet XLM, and waits until our RPC server knows the account. */
 export async function fundFromFriendbot(address: string): Promise<void> {
   await withRetry('friendbot', async () => {
     const response = await fetch(`${FRIENDBOT_URL}?addr=${encodeURIComponent(address)}`, {
@@ -299,4 +318,5 @@ export async function fundFromFriendbot(address: string): Promise<void> {
     const exists = await server.getAccount(address).then(() => true, () => false);
     if (!exists) throw new Error(`friendbot answered ${response.status}`);
   });
+  await waitUntilSeen('new account', () => server.getAccount(address));
 }

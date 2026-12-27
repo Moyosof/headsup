@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TestnetDown, fateWhenMissing, refusalOf, withRetry } from '../src/network.ts';
+import { TestnetDown, fateWhenMissing, refusalOf, waitUntilSeen, withRetry } from '../src/network.ts';
 
 const details = (code: number) => `HostError: Error(Contract, #${code}) and a long log`;
 
@@ -21,6 +21,19 @@ test('a lost connection is retried, and then reported clearly', async () => {
   await assert.rejects(
     withRetry('test', () => Promise.reject(new Error('connection lost')), 1),
     (error) => error instanceof TestnetDown && /did not answer .*connection lost/.test(error.message),
+  );
+});
+
+test('a server that runs behind is waited for, and then reported clearly', async () => {
+  let looks = 0;
+  const behind = async () => {
+    if (++looks < 4) throw new Error('Account not found');
+  };
+  await waitUntilSeen('test', behind, 5_000, 1);
+  assert.equal(looks, 4);
+  await assert.rejects(
+    waitUntilSeen('test', () => Promise.reject(new Error('Account not found')), 5, 1),
+    (error) => error instanceof TestnetDown && /running behind .*Account not found/.test(error.message),
   );
 });
 
