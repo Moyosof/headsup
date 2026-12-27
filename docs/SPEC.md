@@ -183,7 +183,7 @@ Details settled while building:
 - `web`: one static page (`npm run web`). Pictures lower down and the seller check's script load only when needed. A film section appears once `src/film.ts` has a link. It tells the story, then shows five agents and one seller: a labelled simulation with Heads Up off, and a labelled replay of the saved run with it on, each agent linked to its real transaction. A "Check a seller" box reads levels live from testnet. The build stops if the saved run does not match the story.
 
 ## 7. The demo: `npm run demo` (testnet, native XLM, no API key)
-**Act 1 - one alarm, everyone safe**
+**Act 1 - one alarm, the others are warned**
 1. Agent 1 buys from the faulty seller for 1 XLM. Money is held.
 2. Seller accepts and sends junk. The contract rejects it. The deadline passes.
 3. `expire`: agent 1 is refunded and a strike is recorded.

@@ -109,6 +109,9 @@ async function main() {
     };
     const answer = what === 'accept' ? 'accepted' : String(ok);
     record(texts[what], sent, key, { contract: escrow.id, fn: what, answer });
+    if ((what === 'deliver' && !ok) || (what === 'accept' && key === honestKey && honest.offline)) {
+      console.log('  Waiting for the deadline, about a minute');
+    }
   };
   const onProblem = (problem: string) => console.log(`  (problem) ${problem}`);
   const common = { escrow: escrow.id, price: PRICE, deliverWithin: 45, onProblem };
@@ -171,7 +174,7 @@ async function main() {
     // ---- Act 1 ----
 
     act = 'Act 1';
-    console.log('\nAct 1: one alarm, everyone safe');
+    console.log('\nAct 1: one alarm, the others are warned');
     expect((await level(faultyKey)) === 'New', 'the faulty seller should start with no history');
     const first = await purchase(agent1, faultyUrl);
     expect(first.state === 'Failed', `order ${first.id} ended ${first.state}`);
