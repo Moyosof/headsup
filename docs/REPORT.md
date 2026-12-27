@@ -543,3 +543,53 @@ Question: can anyone, including us, take held money, redirect it, upgrade the es
 - **Limits:** someone must call `expire` after a deadline, and anyone can. A token whose issuer can freeze or take back balances keeps that power inside the escrow. The demo uses XLM, which has no issuer.
 
 The page's Hold screen and the README now say who holds the money and link to the contract. A test checks that the page's link is the deployed escrow.
+
+## Getting ready to submit, 27 Dec
+
+### 1. A faster page
+The page was one 2.3 MB file, with every picture and the whole Stellar SDK inside it. Now the pictures are separate WebP files, those lower down load when needed, and the seller check's script loads near its box. The fonts stay in the page, so the text does not change shape while loading.
+
+Measured in Chromium at 1440x900, limited to 1.6 Mbit/s with 150 ms delay. Middle of three runs, old and new pages from the same local server with gzip:
+
+| | Before | After |
+|---|---|---|
+| Downloaded at first | 1,331 KB | 415 KB |
+| Fully loaded | 7.6 s | 2.2 s |
+| Mask ready to shatter | 8.1 s | 2.8 s |
+
+The live site, same limits: one run before the change loaded in 9.4 s, with the mask ready at 11.2 s. A second run before the change timed out. After it, the middle of three runs was 3.0 s and 3.4 s.
+
+Old and new were compared as screenshots at 14 places, at 1440 and 390 wide, including four stages of the shatter. The page height is the same, and no colour value differs by more than 32 out of 255. The pictures are recompressed, so they are not identical bit for bit.
+
+### 2. A hidden place for the film
+`packages/web/src/film.ts` holds the link. While it is empty, the page has no film section. With a link, a section appears after the mask, and nothing is asked of YouTube until the button is pressed. Tried with one of our other videos at both widths.
+
+### 3. Contract review, as an attacker
+No way was found to take held money or send it anywhere but the order's seller or buyer. Four tests fail on the deployed escrow, from two causes:
+
+- **Late strikes.** The day for curing runs from the deadline, but a strike and its 7 days start when `expire` is called. A buyer can wait until curing is impossible, or use a 90-day-old failure today. A seller avoids it by calling `expire` itself.
+- **Held-up outcomes.** Any contract account can run `expire` from inside its own signature check while the alarm or the token is busy. Then the warning waits for `report`, or the refund for `claim`. This widens trap 9 in the SPEC: the caller need not be the seller, and refunds are affected too.
+
+Also tried, and stopped: a transaction that marks the alarm's record as read-only. The host treats that error as fatal, so everything reverts.
+
+No contract was changed. The failing tests are not on `main`, because CI would fail. Both limits are in the README and the SPEC. A fresh build of all three contracts still has the hashes in `deployments/testnet.json`, and so does the code fetched from testnet for the alarm and the escrow.
+
+### 4. The demo from a fresh clone
+The first try failed: "Account not found". The faucet had funded the account, but the RPC server was still behind and our code waited only about 10 seconds. A second try of the same code passed (demo 206 s). The code now waits up to 90 seconds for a new account, with a test.
+
+Then a new clone of the pushed fix, from GitHub:
+```
+git clone            20 s
+npm ci               26 s
+npm run demo         passed, 28 transactions, 208 s by its own clock
+npm run verify       43 checks passed, 0 failed
+all together         4 min 39 s
+```
+The lag did not come back in that run, so the fix is proven by its test, not yet by a real lag. These runs were made in separate folders: the saved run is still the one of 25 Dec.
+
+### 5. Tests and secrets
+```
+cargo test           110 passed, 0 failed
+npm test             web 17   demo 16   keeper 7   seller 9   sdk 18   mcp 22   market-agent 73   0 failed
+```
+Every file, the built page and the whole history of `main` were compared with 247 real throwaway keys on this computer and with common key patterns: no hits. `.env` was not opened, so its keys were checked by pattern only.
