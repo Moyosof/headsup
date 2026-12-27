@@ -1,5 +1,4 @@
 import {Delaunay} from 'd3-delaunay';
-import {startCheck} from './check.ts';
 const replay=REPLAY; // from deployments/last-run.json, see build.ts
 const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const mask=$('#mask'),stage=$('#stage'),beats=[...document.querySelectorAll('.beat')],turn=$('#turn'),cv=$('#gl');
@@ -49,7 +48,7 @@ shatter().catch(e=>{console.warn(e);draw=null}).then(tick);tick();
 const who=[['Trading agent',/*a1*/0],['Treasury agent',1],['Travel agent',2],['Research agent',3],['Invoice agent',4]],row=$('#row');
 const src=[1,2,3,4,5].map(n=>$(`img[data-art=a${n}]`).src);
 const small=()=>innerWidth<=820;
-row.innerHTML=src.map((s,i)=>`<div class="ag" style="order:${small()?i*2:i}"><img alt="" src="${s}"></div>`).join('')+who.map((w,i)=>`<p class="st" style="order:${small()?i*2+1:i+5}"><b>${w[0]}</b><span></span></p>`).join('')+`<div id="him" aria-hidden="true"><img alt="" src="${$('#s0').src}"><img alt="" src="${$('#s1').src}"></div>`;
+row.innerHTML=src.map((s,i)=>`<div class="ag" style="order:${small()?i*2:i}"><img alt="" loading="lazy" src="${s}"></div>`).join('')+who.map((w,i)=>`<p class="st" style="order:${small()?i*2+1:i+5}"><b>${w[0]}</b><span></span></p>`).join('')+`<div id="him" aria-hidden="true"><img alt="" src="${$('#s0').src}"><img alt="" src="${$('#s1').src}"></div>`;
 addEventListener('resize',()=>{document.querySelectorAll('.ag').forEach((e,i)=>e.style.order=small()?i*2:i);document.querySelectorAll('.st').forEach((e,i)=>e.style.order=small()?i*2+1:i+5)});
 const ag=[...document.querySelectorAll('.ag')],st=[...document.querySelectorAll('.st')],him=$('#him'),go=$('#go'),fh=$('#fh');let on=false,run=0;
 const sim=$('#sim'),simulation=sim.textContent;
@@ -62,4 +61,13 @@ async function play(){const me=++run,wait=ms=>new Promise(r=>setTimeout(r,still?
     if(!on)set(i,'lost','Paid. Got nothing.');else if(!i){real(0,'back');him.classList.add('broke');await wait(900);if(me!==run)return}else real(i,'safe')}}
 go.onclick=()=>{on=!on;play()};
 new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();play()}},{threshold:.35}).observe(row);
-startCheck(replay);
+// The seller check carries the whole Stellar SDK, so it loads when the box is near the screen, or at once if used sooner.
+const box=$('#check'),ans=$('#ans');$('#struck').href=replay.strikeUrl;let check,ready=false;
+const loadCheck=()=>check??=import('./check.ts').then(m=>{m.startCheck(replay);ready=true},e=>{check=undefined;throw e});
+new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();loadCheck().catch(e=>console.warn(e))}},{rootMargin:'1500px'}).observe(box);
+const early=async e=>{const t=e.target.closest('form,[data-seller]');if(ready||!t||(e.type==='click'&&t.matches('form')))return;e.preventDefault();e.stopPropagation();
+  try{await loadCheck()}catch{ans.innerHTML='<h3>No answer</h3><p>This part of the page did not load. Check your connection and try again.</p>';return}
+  t.matches('form')?t.requestSubmit():t.click()};
+box.addEventListener('submit',early,true);box.addEventListener('click',early,true);
+// The film, if the page has one. YouTube is asked for nothing until the button is pressed.
+const film=$('[data-film]');if(film)film.onclick=()=>{const f=document.createElement('iframe');f.src=`https://www.youtube-nocookie.com/embed/${film.dataset.film}?autoplay=1&rel=0`;f.title='Heads Up, the film';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';film.replaceWith(f);f.focus()};

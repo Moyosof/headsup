@@ -21,6 +21,9 @@ p{text-wrap:pretty;max-width:34em}
 .beat{position:absolute;left:clamp(18px,3vw,48px);bottom:clamp(28px,7vh,80px);width:min(31vw,560px);visibility:hidden;opacity:0;transition:opacity .3s,visibility .3s}.beat.on{visibility:visible;opacity:1}
 .beat h1,.beat h2{font-size:min(15.2vw,33vh);margin-bottom:.18em}.beat .btn{margin-top:24px}
 .beat .num{font-size:min(19vw,42vh)}
+/* film, only there once it has a link */
+#film{background:var(--plum);padding:14vh clamp(18px,3vw,48px) 17vh}#film h2{font-size:min(12vw,26vh);margin-bottom:.3em}.screen{aspect-ratio:16/9;width:min(100%,128vh);margin:auto;background:var(--cobalt)}
+.screen button,.screen iframe{display:block;width:100%;height:100%;border:0}.screen b{display:block;font:400 clamp(44px,9vw,150px)/.9 "League",Impact,sans-serif;text-transform:uppercase;margin-bottom:.15em}.screen button:hover{background:#1f4b7d}
 /* sections */
 .cut{position:relative;z-index:2;margin-top:-6vw;clip-path:var(--jag)}
 #agent{background:var(--coral);color:var(--plum);min-height:112vh;padding:14vh clamp(18px,3vw,48px) 20vh;display:grid;grid-template-columns:1.15fr .85fr;gap:5vw;align-items:center}
@@ -78,18 +81,18 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:44px 6vw}dt{font:400 clamp(30p
 </style></head><body>
 <header class="nav"><a class="n" href="#mask">Heads Up</a><a class="btn" href="#five">Try it</a></header>
 <main>
-<section id="mask"><div class="stage" id="stage"><img id="s1" src="{{s1}}" alt=""><img id="s0" src="{{s0}}" alt="A seller in a smiling white mask"><canvas id="gl" aria-hidden="true"></canvas>
+<section id="mask"><div class="stage" id="stage"><img id="s1" src="{{s1}}" fetchpriority="low" alt=""><img id="s0" src="{{s0}}" fetchpriority="high" alt="A seller in a smiling white mask"><canvas id="gl" aria-hidden="true"></canvas>
 <div class="beat on"><h1>Looks honest.</h1><p>Your AI agent is about to pay him. Heads Up holds the money until the goods are checked. If he cheats, it warns every other agent.</p></div>
 <div class="beat"><h2>Nothing came.</h2><p>AI agents buy things by themselves now. An agent that pays up front finds out too late.</p></div>
 <div class="beat"><h2 class="num">Half.</h2><p>We gave a real AI agent test money and sent it shopping in a simulated market 15 times. Cheats took 303 of the 603 cents it spent.</p></div></div></section>
 
-<section id="agent" class="cut"><div><h2>It was your money.</h2><p>This is your agent. You gave it one job and a small wallet. It’s quick, cheerful and never tired.</p><p>But it only sees the mask. When it gets cheated, no other agent finds out, so the same seller is free to do it again.</p></div>
-<div class="flip"><div class="turn" id="turn"><img data-art="a3" src="{{a3}}" alt="A cheerful young travel agent, part machine, with goggles and a bag"><div class="order"><span>What you asked for</span><q>Find me a cheap flight to Lisbon.</q><span>It pays for the price data it needs along the way.</span></div></div></div></section>
+<!--FILM--><section id="agent" class="cut"><div><h2>It was your money.</h2><p>This is your agent. You gave it one job and a small wallet. It’s quick, cheerful and never tired.</p><p>But it only sees the mask. When it gets cheated, no other agent finds out, so the same seller is free to do it again.</p></div>
+<div class="flip"><div class="turn" id="turn"><img data-art="a3" loading="lazy" src="{{a3}}" alt="A cheerful young travel agent, part machine, with goggles and a bag"><div class="order"><span>What you asked for</span><q>Find me a cheap flight to Lisbon.</q><span>It pays for the price data it needs along the way.</span></div></div></div></section>
 
 <div class="steps">
-<section class="panel hold"><img data-art="a1" src="{{a1}}" alt="An agent holding up a gold coin"><h2>Hold</h2><div class="say"><p class="who"><span>Not with the seller.</span> <span>Not with us.</span></p><p>Your agent’s money waits in a contract on Stellar: a locked box with fixed rules. Good delivery, the seller is paid. Bad or missing by the deadline, it goes back to your agent.</p><a href="{{escrowUrl}}" target="_blank" rel="noopener">See the contract on Stellar</a></div></section>
-<section class="panel check"><img data-art="a4" src="{{a4}}" alt="An agent with a glowing lens over one eye"><h2>Check</h2><p>The contract compares what arrived with what was promised. Good delivery, the seller is paid. Bad or missing, the money goes back.</p></section>
-<section class="panel warn"><img data-art="a5" src="{{a5}}" alt="A small round robot with wide bright eyes"><h2>Warn</h2><p>The contract raises a public warning. Nobody has to accuse anyone. Every agent using Heads Up reads it before paying, and refuses.</p></section></div>
+<section class="panel hold"><img data-art="a1" loading="lazy" src="{{a1}}" alt="An agent holding up a gold coin"><h2>Hold</h2><div class="say"><p class="who"><span>Not with the seller.</span> <span>Not with us.</span></p><p>Your agent’s money waits in a contract on Stellar: a locked box with fixed rules. Good delivery, the seller is paid. Bad or missing by the deadline, it goes back to your agent.</p><a href="{{escrowUrl}}" target="_blank" rel="noopener">See the contract on Stellar</a></div></section>
+<section class="panel check"><img data-art="a4" loading="lazy" src="{{a4}}" alt="An agent with a glowing lens over one eye"><h2>Check</h2><p>The contract compares what arrived with what was promised. Good delivery, the seller is paid. Bad or missing, the money goes back.</p></section>
+<section class="panel warn"><img data-art="a5" loading="lazy" src="{{a5}}" alt="A small round robot with wide bright eyes"><h2>Warn</h2><p>The contract raises a public warning. Nobody has to accuse anyone. Every agent using Heads Up reads it before paying, and refuses.</p></section></div>
 
 <section id="five" class="cut"><div class="top"><h2 id="fh" aria-live="polite">One cheat. Five victims.</h2><button class="btn" id="go">Turn Heads Up on</button></div>
 <div class="row" id="row"></div><p class="sim" id="sim">A simulation. No real money moves here.</p></section>
@@ -100,7 +103,7 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:44px 6vw}dt{font:400 clamp(30p
 <p class="fine" id="fade">Warnings fade after 7 days, so the cheat from the replay may show as clear today. <a id="struck">See the transaction that recorded its warning</a>.</p></div>
 <div class="ans" id="ans" role="status" data-tone="idle"><h3>No seller checked yet</h3><p>The answer will appear here.</p></div></section>
 
-<section id="proof" class="cut"><img data-art="a2" src="{{a2}}" alt="A stern treasury agent in dark glasses, arms folded"><div class="duo"><figure><div class="xl">13</div><p>failed purchases without the shared warning</p></figure><figure><div class="xl less">3</div><p>with it</p></figure><p>We ran this with real AI agents, five in a row, all facing the same simulated market. Once the first one was cheated, the others mostly stopped falling for it.</p></div>
+<section id="proof" class="cut"><img data-art="a2" loading="lazy" src="{{a2}}" alt="A stern treasury agent in dark glasses, arms folded"><div class="duo"><figure><div class="xl">13</div><p>failed purchases without the shared warning</p></figure><figure><div class="xl less">3</div><p>with it</p></figure><p>We ran this with real AI agents, five in a row, all facing the same simulated market. Once the first one was cheated, the others mostly stopped falling for it.</p></div>
 <p class="fine">This counts agents two to five, with payments held on both sides. It’s a small test: two groups each way, one AI model, test money.</p></section>
 
 <section id="limits" class="cut"><h2>What we won’t pretend</h2><dl>
@@ -108,4 +111,4 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:44px 6vw}dt{font:400 clamp(30p
 <div><dt>Nobody can get a good seller blocked</dt><dd>No agent or person can file a report. A warning only comes from a delivery the contract saw fail, on terms the seller signed.</dd></div>
 <div><dt>Honest mistakes can be fixed</dt><dd>A seller who slips up can deliver late, for free, and clear the warning. Warnings also fade after 7 days.</dd></div>
 <div><dt>It runs on Stellar’s test network</dt><dd>The contracts are live there with test money. They haven’t been used with real money yet.</dd></div></dl></section>
-</main><script>/*JS*/</script></body></html>
+</main><script type="module">/*JS*/</script></body></html>

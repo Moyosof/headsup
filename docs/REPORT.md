@@ -412,7 +412,7 @@ Nothing is blocked. Nothing is pushed to GitHub, so CI has still never run.
 ## The web page, 26 Dec: done
 
 ### 1. What works now
-`npm run web` builds the approved page and shows it at http://localhost:4030. The result is one file, `packages/web/dist/index.html`, 2.3 MB, that any static host can serve. The old page was only an empty placeholder (`src/index.ts`), and it is gone. The source moved from `packages/web/design` to `packages/web/src` and `packages/web/art`.
+`npm run web` builds the approved page and shows it at http://localhost:4030. The result was one file, `packages/web/dist/index.html`, 2.3 MB, that any static host can serve. (Split into several files on 27 December, see the last section.) The old page was only an empty placeholder (`src/index.ts`), and it is gone. The source moved from `packages/web/design` to `packages/web/src` and `packages/web/art`.
 
 - **Five agents.** Off is a simulation and says so. On is labelled "Replay of a real testnet run", and each agent links to its real transaction. The links come from `deployments/last-run.json` when the page is built. If the run does not match the story, the build stops.
 - **Check a seller.** It reads the level live from testnet, with no key. It handles loading, bad addresses, a pasted secret key (never sent), network failure and faded warnings. An outage is never shown as "no warning".

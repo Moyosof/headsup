@@ -26,7 +26,6 @@ export function startCheck(replay: Replay): void {
   const input = find<HTMLInputElement>('#addr');
   const button = find('#cgo');
   const panel = find('#ans');
-  find<HTMLAnchorElement>('#struck').href = replay.strikeUrl;
   let latest = 0;
 
   const show = ({ tone, title, text, facts }: Answer) => {
