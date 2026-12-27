@@ -33,11 +33,13 @@ An honest seller that slips up can deliver late for free, which clears the warni
 
 Contracts can't wake themselves up. After a deadline someone must call `expire`, and anyone can. In our demo a small keeper program does it.
 
-**Proof, from our testnet run of 25 December 2026:**
+**Proof, from our testnet run of 27 December 2026:**
 
-- [The refund and the warning, in one transaction](https://stellar.expert/explorer/testnet/tx/d0c5c1d4936559a855664aa1299bf8f89fa609602e96d262034834d66f79a018)
-- [Agent 2 is refused on-chain](https://stellar.expert/explorer/testnet/tx/00314256654e1da27ae052dcb4fa5d7177774bc1b0cc267c2f00f849bc12d7c9). Agents 3, 4 and 5 were refused too: the links are in the [README](../README.md#on-testnet-now).
+- [The refund and the warning, in one transaction](https://stellar.expert/explorer/testnet/tx/69bea89411b6dfe581ce517ae313c63aada3a9ff3d02ee4281f0d74cca0566f2) ([backup](https://testnet.steexp.com/tx/69bea89411b6dfe581ce517ae313c63aada3a9ff3d02ee4281f0d74cca0566f2))
+- [Agent 2 is refused on-chain](https://stellar.expert/explorer/testnet/tx/c165c5478882296ba6fc630b20e105f9f64d0564de90b61ffd3ff4a8af7b3c01) ([backup](https://testnet.steexp.com/tx/c165c5478882296ba6fc630b20e105f9f64d0564de90b61ffd3ff4a8af7b3c01)). Agents 3, 4 and 5 were refused too: the links are in the [README](../README.md#on-testnet-now).
 - The cheat earned 0.
+
+If StellarExpert says "not found", it may be limiting requests. Use the backup link, or run `npm run verify`.
 
 The sellers in the demo are ours, and their data is made up.
 
@@ -50,10 +52,10 @@ The sellers in the demo are ours, and their data is made up.
 - **Events as evidence.** A refusal is a successful transaction with an event, not an error, so it stays on record. `npm run verify` compares our saved copy of each contract call's result with the hash the network keeps.
 - **Storage costs.** Buyers and sellers pay to store only their own records, not the contracts' code.
 
-| Contract on testnet | Address |
-|---|---|
-| Alarm | [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://stellar.expert/explorer/testnet/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) |
-| Escrow | [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) |
+| Contract on testnet | Address | Backup |
+|---|---|---|
+| Alarm | [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://stellar.expert/explorer/testnet/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) | [backup](https://testnet.steexp.com/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) |
+| Escrow | [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) | [backup](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) |
 
 On 27 December 2026 a fresh build of this source gave the same code hashes as the contracts on testnet. They are in [`deployments/testnet.json`](../deployments/testnet.json).
 
@@ -80,9 +82,9 @@ git clone https://github.com/Moyosof/headsup.git && cd headsup
 npm ci && npm run demo
 ```
 
-The demo makes real testnet transactions and prints a link for each one. It takes 4 to 5 minutes. If testnet itself is slow or down, it stops with a message that says so.
+The demo makes real testnet transactions and prints a link for each one. It takes about 4 to 5 minutes. If testnet itself is slow or down, it stops with a message that says so.
 
-- `npm run verify` rechecks the latest saved run, read-only. In the repo that is our run of 25 December. Its warning expires on 1 January 2027, and the check still works after that, because it proves the recorded transactions.
+- `npm run verify` rechecks the latest saved run, read-only. In the repo that is our run of 27 December. Its warning expires on 3 January 2027, and the check still works after that, because it proves the recorded transactions.
 - `npm run web` shows the page on your computer.
 - `npm test` runs the package tests, and `cargo test --workspace` runs the 110 contract tests (needs Rust 1.91 or newer).
 - To connect your own AI agent over MCP, see the [README](../README.md#connect-your-own-ai-agent).
@@ -93,7 +95,7 @@ The demo makes real testnet transactions and prints a link for each one. It take
 - Page, with a live seller check: https://moyosof.github.io/headsup/
 - How tracing the agent led to this (video): https://youtu.be/LTkZ_Kgg0Ec
 - The agent shopping, one full run (video): https://youtu.be/FTiYsxEqIc8
-- 90-second film: **not added yet**
+- The film, 94 seconds: https://youtu.be/jWPOIZrCRmk
 
 ## Limits
 
@@ -103,7 +105,7 @@ The demo makes real testnet transactions and prints a link for each one. It take
 - **One missed deadline blocks an honest seller** until it delivers late or 7 days pass. If nobody calls `expire` during the 24 hours for late delivery, the warning can arrive too late to clear. The seller can prevent this by calling `expire` itself.
 - **Someone must call `expire`,** and sometimes also `report` or `claim`. With a special contract, anyone can end a failed order in a way that delays the warning or the refund until that second call. The money stays safe, but with no keeper a cheat could stay unwarned.
 - **Only agents that use a guard, or read the alarm, are protected.**
-- **Fees are high for tiny purchases.** In our run of 25 December, a paid 1 XLM order cost 0.0113 XLM in fees, a failed one 0.0203 and a refusal 0.0005.
+- **Fees are high for tiny purchases.** In our run of 27 December, a paid 1 XLM order cost 0.0113 XLM in fees, a failed one 0.0203 and a refusal 0.0005.
 - Quotes use our own "402-style" format. We don't claim x402 compatibility.
 
 The full list is in [SPEC section 8](SPEC.md#8-honest-limits-put-these-in-the-readme).

@@ -4,6 +4,7 @@
 
 A safety layer for AI agent payments on Stellar. Testnet only, with free test money.
 
+- **The film, 94 seconds:** https://youtu.be/jWPOIZrCRmk
 - **Demo page:** https://moyosof.github.io/headsup/ (or run it yourself with `npm run web`)
 - **How tracing the agent led to this:** https://youtu.be/LTkZ_Kgg0Ec (video)
 - **Watch the agent shop, one full run:** https://youtu.be/FTiYsxEqIc8 (video)
@@ -21,7 +22,7 @@ Today it suits results that fit in a small record, up to 2 KB. **We have no outs
 
 ## Who holds the money?
 
-**Not the seller, and not us.** A contract on Stellar does: [see the escrow contract on testnet](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72). This is testnet money, with no real value.
+**Not the seller, and not us.** A contract on Stellar does: [see the escrow contract on testnet](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) ([backup link](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72)). This is testnet money, with no real value.
 
 <img src="docs/images/who-holds-the-money.svg" width="680" alt="The buyer's agent pays into the escrow contract, which holds the money. If the delivery passes, the contract pays the seller. If there is no valid delivery by the deadline, it refunds the buyer's agent.">
 
@@ -48,7 +49,9 @@ git clone https://github.com/Moyosof/headsup.git && cd headsup
 npm ci && npm run demo
 ```
 
-This plays the whole story on Stellar testnet in 4 to 5 minutes and prints a link for every transaction. One seller sends junk, agent 1 gets its money back, and agents 2 to 5 are refused on-chain. Then an honest seller misses a deadline, makes good and sells again. The sellers are ours and their data is made up.
+This plays the whole story on Stellar testnet in about 4 to 5 minutes and prints a link for every transaction. One seller sends junk, agent 1 gets its money back, and agents 2 to 5 are refused on-chain. Then an honest seller misses a deadline, makes good and sells again. The sellers are ours and their data is made up.
+
+In the demo's output, "Red" or "strike" means a warning, and "cure" means a late delivery that clears it. The demo saves its throwaway test keys in `~/.config/headsup`, outside this folder.
 
 | Command | What it does |
 |---|---|
@@ -59,26 +62,28 @@ This plays the whole story on Stellar testnet in 4 to 5 minutes and prints a lin
 
 ## On testnet now
 
-| Contract | Address |
-|---|---|
-| Alarm | [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://stellar.expert/explorer/testnet/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) |
-| Escrow | [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) |
-| Guard (one per agent; this is agent 1's) | [`CD2NLTQBGJAR3EQNB44IQN4TYSVOQR2I2EGJXEQZEOSAZOCMIFNDSP6V`](https://stellar.expert/explorer/testnet/contract/CD2NLTQBGJAR3EQNB44IQN4TYSVOQR2I2EGJXEQZEOSAZOCMIFNDSP6V) |
+| Contract | Address | Backup |
+|---|---|---|
+| Alarm | [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://stellar.expert/explorer/testnet/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) | [backup](https://testnet.steexp.com/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) |
+| Escrow | [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) | [backup](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) |
+| Guard (one per agent; this is agent 1's) | [`CB74FUG5VUQXWHTLTPZXPPF2MR2FYOQ4WL7JGABHR4MONMSOVQHFQRGA`](https://stellar.expert/explorer/testnet/contract/CB74FUG5VUQXWHTLTPZXPPF2MR2FYOQ4WL7JGABHR4MONMSOVQHFQRGA) | [backup](https://testnet.steexp.com/contract/CB74FUG5VUQXWHTLTPZXPPF2MR2FYOQ4WL7JGABHR4MONMSOVQHFQRGA) |
 
 The alarm and the escrow have no admin key and no upgrade function.
 
-Our run of 25 December 2026, from [its saved file](https://github.com/Moyosof/headsup/blob/fa2d764/deployments/last-run.json):
+Our run of 27 December 2026, from [its saved file](https://github.com/Moyosof/headsup/blob/051ace1/deployments/last-run.json):
 
-| What happened | Transaction |
-|---|---|
-| Agent 1 pays 1 XLM, and it is held | [ce1bfce9](https://stellar.expert/explorer/testnet/tx/ce1bfce9fb4e1dd0a86e8420c796f8524b153f3c132aef70f6c37f379d1c04f6) |
-| The seller sends junk, and the contract rejects it | [ec9801a4](https://stellar.expert/explorer/testnet/tx/ec9801a400db1736e08cc1866d6bbbe498d6ab18d76998b8fa315ed88693489f) |
-| **Deadline passed: refund and warning together** | [d0c5c1d4](https://stellar.expert/explorer/testnet/tx/d0c5c1d4936559a855664aa1299bf8f89fa609602e96d262034834d66f79a018) |
-| Agents 2, 3, 4 and 5 are refused | [2](https://stellar.expert/explorer/testnet/tx/00314256654e1da27ae052dcb4fa5d7177774bc1b0cc267c2f00f849bc12d7c9) · [3](https://stellar.expert/explorer/testnet/tx/4baace230a678c2e766eb1abbc6fd3a63c679b166f267652d15d76a8e5d885ab) · [4](https://stellar.expert/explorer/testnet/tx/c31196715c17aefab25100f391784315a33bf918530d796a4f64b3f70785418a) · [5](https://stellar.expert/explorer/testnet/tx/b1f3c256ca1e22b327655a1351fac85a3433be58a247608e1cbfb1c2e0fd6d39) |
-| An honest seller delivers late, and its warning is removed | [093f485b](https://stellar.expert/explorer/testnet/tx/093f485ba26873ed36d3f3dbdb2ba039dd37ebd65cca899005b6e10684d0f5b3) |
-| It sells again and is paid | [a8fa5b52](https://stellar.expert/explorer/testnet/tx/a8fa5b525f30883584f8acced76fcea2799db8053048073afcd8745fc7f5522d) |
+| What happened | Transaction | Backup |
+|---|---|---|
+| Agent 1 pays 1 XLM, and it is held | [cd57a18a](https://stellar.expert/explorer/testnet/tx/cd57a18a48af222a839038a651653a3eb80d30bddaddc54d921dd61b9d0a6823) | [backup](https://testnet.steexp.com/tx/cd57a18a48af222a839038a651653a3eb80d30bddaddc54d921dd61b9d0a6823) |
+| The seller sends junk, and the contract rejects it | [21f19be1](https://stellar.expert/explorer/testnet/tx/21f19be1dfa215d60f7af61bb1be61e13e7201769cc18ae5efd09e4067a2ae8a) | [backup](https://testnet.steexp.com/tx/21f19be1dfa215d60f7af61bb1be61e13e7201769cc18ae5efd09e4067a2ae8a) |
+| **Deadline passed: refund and warning together** | [69bea894](https://stellar.expert/explorer/testnet/tx/69bea89411b6dfe581ce517ae313c63aada3a9ff3d02ee4281f0d74cca0566f2) | [backup](https://testnet.steexp.com/tx/69bea89411b6dfe581ce517ae313c63aada3a9ff3d02ee4281f0d74cca0566f2) |
+| Agents 2, 3, 4 and 5 are refused | [2](https://stellar.expert/explorer/testnet/tx/c165c5478882296ba6fc630b20e105f9f64d0564de90b61ffd3ff4a8af7b3c01) · [3](https://stellar.expert/explorer/testnet/tx/cc6d5b2d0fefed63fd05b344595a6e497ab8385b2b59f5481695b41c6f733c27) · [4](https://stellar.expert/explorer/testnet/tx/318a6a231dde706691a45ea1407408ff72e5decdbc63dd6ceca8cae5442e05d1) · [5](https://stellar.expert/explorer/testnet/tx/072f0c67e82694bb46460f01bb770144b261ef5aebf7578f40efe88f728c5479) | [2](https://testnet.steexp.com/tx/c165c5478882296ba6fc630b20e105f9f64d0564de90b61ffd3ff4a8af7b3c01) · [3](https://testnet.steexp.com/tx/cc6d5b2d0fefed63fd05b344595a6e497ab8385b2b59f5481695b41c6f733c27) · [4](https://testnet.steexp.com/tx/318a6a231dde706691a45ea1407408ff72e5decdbc63dd6ceca8cae5442e05d1) · [5](https://testnet.steexp.com/tx/072f0c67e82694bb46460f01bb770144b261ef5aebf7578f40efe88f728c5479) |
+| An honest seller delivers late, and its warning is removed | [295a487d](https://stellar.expert/explorer/testnet/tx/295a487d20c72b6af359e1915cf1233dbd772d80a1c70b9326f53989f4c7feea) | [backup](https://testnet.steexp.com/tx/295a487d20c72b6af359e1915cf1233dbd772d80a1c70b9326f53989f4c7feea) |
+| It sells again and is paid | [6c8b8c9c](https://stellar.expert/explorer/testnet/tx/6c8b8c9c9864ec6194fe7e0d543277f8b771790cce4fed0b92a792aa97679256) | [backup](https://testnet.steexp.com/tx/6c8b8c9c9864ec6194fe7e0d543277f8b771790cce4fed0b92a792aa97679256) |
 
-The cheat earned 0. This warning expires on 1 January 2027, as designed. A saved run can still be proven after its warning expires: `npm run verify` checks the recorded transactions.
+If StellarExpert says "not found", it may be limiting requests. Use the backup link, or run `npm run verify`.
+
+The cheat earned 0. This warning expires on 3 January 2027, as designed. A saved run can still be proven after its warning expires: `npm run verify` checks the recorded transactions.
 
 ## Connect your own AI agent
 
@@ -129,7 +134,7 @@ Any other escrow contract can report to the same alarm by calling `record_strike
 - **A warning or refund can need a second call.** With a special contract, anyone can call `expire` in a way that blocks the warning or the refund. The escrow remembers what is missing, and anyone can finish it with `report` or `claim`. Our keeper does. With no keeper, a cheat could stay unwarned. No money can be taken this way.
 - **Only agents that use a guard, or read the alarm, are protected.**
 - **Keep the owner's key away from the agent.** The setup above puts it on the same computer, where an agent that reads files could find it and raise its own limits.
-- **Small purchases cost too much in fees.** In our run of 25 December, a paid 1 XLM order cost 0.0113 XLM in fees and a failed one 0.0203. A refusal cost 0.0005.
+- **Small purchases cost too much in fees.** In our run of 27 December, a paid 1 XLM order cost 0.0113 XLM in fees and a failed one 0.0203. A refusal cost 0.0005.
 - **Delivered records are public**, and limited to 2 KB of text and data.
 - Quotes use a simple "402-style" format of our own. We don't claim x402 compatibility.
 - Unaudited, and never used with real money. The full list is in [SPEC section 8](docs/SPEC.md#8-honest-limits-put-these-in-the-readme).
