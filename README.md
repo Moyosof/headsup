@@ -41,7 +41,7 @@ This plays the whole story on Stellar testnet in 4 to 5 minutes and prints a lin
 
 | Command | What it does |
 |---|---|
-| `npm run verify` | Rechecks the saved run against testnet, read-only. That is our run below, or yours once you have run the demo |
+| `npm run verify` | Rechecks the latest saved run, [`deployments/last-run.json`](deployments/last-run.json), against testnet, read-only. That is ours, or yours once you have run the demo |
 | `npm run web` | Shows the demo page at http://localhost:4030, with a live seller check |
 | `npm test` | Package tests |
 | `cargo test --workspace` | Contract tests. Needs Rust 1.91 or newer |
@@ -56,7 +56,7 @@ This plays the whole story on Stellar testnet in 4 to 5 minutes and prints a lin
 
 The alarm and the escrow have no admin key and no upgrade function.
 
-The saved run of 25 December 2026, from [`deployments/last-run.json`](deployments/last-run.json):
+Our run of 25 December 2026, from [its saved file](https://github.com/Moyosof/headsup/blob/fa2d764/deployments/last-run.json):
 
 | What happened | Transaction |
 |---|---|
@@ -67,7 +67,7 @@ The saved run of 25 December 2026, from [`deployments/last-run.json`](deployment
 | An honest seller delivers late, and its warning is removed | [093f485b](https://stellar.expert/explorer/testnet/tx/093f485ba26873ed36d3f3dbdb2ba039dd37ebd65cca899005b6e10684d0f5b3) |
 | It sells again and is paid | [a8fa5b52](https://stellar.expert/explorer/testnet/tx/a8fa5b525f30883584f8acced76fcea2799db8053048073afcd8745fc7f5522d) |
 
-The cheat earned 0. This warning expires on 1 January 2027, as designed. `npm run verify` still proves it happened, from the recorded transactions.
+The cheat earned 0. This warning expires on 1 January 2027, as designed. A saved run can still be proven after its warning expires: `npm run verify` checks the recorded transactions.
 
 ## Connect your own AI agent
 
@@ -114,10 +114,11 @@ Any other escrow contract can report to the same alarm by calling `record_strike
 - **A stranger can still get paid.** A tricked agent can order from the wrong address if it has no warning and the amount is within the limits. If that stranger accepts and delivers a record that fits the rules, it is paid. Otherwise the money comes back.
 - **It can't catch a good lie.** The contract checks type, size, range and freshness, not whether an answer is true.
 - **A cheat can come back with a new wallet.** Small limits reduce the harm but don't stop it.
-- **One missed deadline blocks an honest seller** for every guard that trusts the escrow, until it delivers late or 7 days pass. Past sales don't help, because a seller could fake them by buying from itself.
+- **One missed deadline blocks an honest seller** for every guard that trusts the escrow, until it delivers late or 7 days pass. The 24 hours for late delivery run from the deadline, but the 7 days run from when `expire` is called. So a seller that misses a deadline should call `expire` itself and then deliver, before a buyer calls it too late to fix. Past sales don't help, because a seller could fake them by buying from itself.
+- **A warning or refund can need a second call.** With a special contract, anyone can call `expire` in a way that blocks the warning or the refund. The escrow remembers what is missing, and anyone can finish it with `report` or `claim`. Our keeper does. With no keeper, a cheat could stay unwarned. No money can be taken this way.
 - **Only agents that use a guard, or read the alarm, are protected.**
 - **Keep the owner's key away from the agent.** The setup above puts it on the same computer, where an agent that reads files could find it and raise its own limits.
-- **Small purchases cost too much in fees.** In the saved run, a paid 1 XLM order cost 0.0113 XLM in fees and a failed one 0.0203. A refusal cost 0.0005.
+- **Small purchases cost too much in fees.** In our run of 25 December, a paid 1 XLM order cost 0.0113 XLM in fees and a failed one 0.0203. A refusal cost 0.0005.
 - **Delivered records are public**, and limited to 2 KB of text and data.
 - Quotes use a simple "402-style" format of our own. We don't claim x402 compatibility.
 - Unaudited, and never used with real money. The full list is in [SPEC section 8](docs/SPEC.md#8-honest-limits-put-these-in-the-readme).
