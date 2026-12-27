@@ -12,13 +12,24 @@ AI agents can now pay on Stellar by themselves. If a seller takes the money and 
 
 We saw this in our own tests. We gave a real AI model test money and sent it shopping in a simulated market 15 times. Cheats took 303 of the 603 cents it spent ([raw results](../packages/market-agent/results/baseline.json), which also keep one run that stopped on an error and is not counted).
 
+## Who it is for
+
+**Developers whose AI agents buy data or services from sellers they don't know.**
+
+For example, your travel agent needs a fresh flight price and finds a cheap price feed it has never used. If it pays up front, the feed can send nothing, or send junk. With Heads Up, the money waits in the contract until a price record arrives that fits the agreed type, size, range and freshness.
+
+- **Why use it:** if nothing that fits arrives in time, your agent gets its money back. It can't spend past the limits you set. By default it also refuses sellers that have already failed someone else's agent.
+- **What sellers get:** they can see the money is held before they do any work, and they are paid as soon as a delivery passes the check. Nobody can report them on opinion alone.
+
+Today it suits results that fit in a small record, up to 2 KB. **We have no outside users yet.** Every buyer and seller in our runs is our own test account, and shared warnings only become useful as more agents join.
+
 ## What it does
 
 1. **Hold.** The agent buys through its own guard contract, which has spending limits. The money waits in an escrow contract. The seller signs what it will deliver, and by when.
 2. **Check.** The escrow compares the delivery with those terms. If it fits, the seller is paid. If nothing that fits arrives in time, the agent is refunded.
-3. **Warn.** If the seller had signed and then failed, the same transaction also records a public warning. By default, every guard that trusts this escrow refuses that seller, inside its own `buy` call.
+3. **Warn.** If the seller had signed and then failed, the same transaction normally records a public warning too (see [Limits](#limits) for when it needs a second call). By default, every guard that trusts this escrow refuses that seller, inside its own `buy` call.
 
-An honest seller that slips up can deliver late for free within 24 hours, which clears the warning. Otherwise it expires after 7 days.
+An honest seller that slips up can deliver late for free, which clears the warning, but only within 24 hours of the deadline. Otherwise the warning expires 7 days after it is recorded.
 
 Contracts can't wake themselves up. After a deadline someone must call `expire`, and anyone can. In our demo a small keeper program does it.
 
@@ -71,7 +82,7 @@ npm ci && npm run demo
 
 The demo makes real testnet transactions and prints a link for each one. It takes 4 to 5 minutes. If testnet itself is slow or down, it stops with a message that says so.
 
-- `npm run verify` rechecks the latest saved run, read-only.
+- `npm run verify` rechecks the latest saved run, read-only. In the repo that is our run of 25 December. Its warning expires on 1 January 2027, and the check still works after that, because it proves the recorded transactions.
 - `npm run web` shows the page on your computer.
 - `npm test` runs the package tests, and `cargo test --workspace` runs the 110 contract tests (needs Rust 1.91 or newer).
 - To connect your own AI agent over MCP, see the [README](../README.md#connect-your-own-ai-agent).

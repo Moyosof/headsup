@@ -101,7 +101,7 @@ export function explain({ level, stats, fadedStrikeAt }: Reading, strikeTtlSecs:
       return {
         tone: 'stop',
         title: 'Don’t pay',
-        text: 'The contract saw this seller agree to an order and then fail to deliver. Every agent using Heads Up refuses it right now.',
+        text: 'The contract saw this seller agree to an order and then fail to deliver. By default, every agent using Heads Up refuses it right now.',
         facts: [...warnings, paid],
       };
     case 'Amber':

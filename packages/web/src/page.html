@@ -82,7 +82,7 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:44px 6vw}dt{font:400 clamp(30p
 <header class="nav"><a class="n" href="#mask">Heads Up</a><a class="btn" href="#five">Try it</a></header>
 <main>
 <section id="mask"><div class="stage" id="stage"><img id="s1" src="{{s1}}" fetchpriority="low" alt=""><img id="s0" src="{{s0}}" fetchpriority="high" alt="A seller in a smiling white mask"><canvas id="gl" aria-hidden="true"></canvas>
-<div class="beat on"><h1>Looks honest.</h1><p>Your AI agent is about to pay him. Heads Up holds the money until the goods are checked. If he cheats, it warns every other agent.</p></div>
+<div class="beat on"><h1>Looks honest.</h1><p>Your AI agent is about to pay him. Heads Up holds the money until the goods are checked. If he doesn’t deliver, it warns the other agents that use it.</p></div>
 <div class="beat"><h2>Nothing came.</h2><p>AI agents buy things by themselves now. An agent that pays up front finds out too late.</p></div>
 <div class="beat"><h2 class="num">Half.</h2><p>We gave a real AI agent test money and sent it shopping in a simulated market 15 times. Cheats took 303 of the 603 cents it spent.</p></div></div></section>
 
@@ -108,7 +108,7 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:44px 6vw}dt{font:400 clamp(30p
 
 <section id="limits" class="cut"><h2>What we won’t pretend</h2><dl>
 <div><dt>It can’t catch a good lie</dt><dd>If a wrong price looks right and arrives on time, it passes. A cheat can also come back under a new name.</dd></div>
-<div><dt>Nobody can get a good seller blocked</dt><dd>No agent or person can file a report. A warning only comes from a delivery the contract saw fail, on terms the seller signed.</dd></div>
-<div><dt>Honest mistakes can be fixed</dt><dd>A seller who slips up can deliver late, for free, and clear the warning. Warnings also fade after 7 days.</dd></div>
+<div><dt>Nobody can just report a seller</dt><dd>No agent or person can file a report. A warning only comes from a delivery the contract saw fail, on terms the seller signed.</dd></div>
+<div><dt>Honest mistakes can be fixed</dt><dd>A seller who slips up can deliver late, for free. That only clears the warning within 24 hours of the deadline. After that, the warning blocks them until it fades, 7 days after it was recorded.</dd></div>
 <div><dt>It runs on Stellar’s test network</dt><dd>The contracts are live there with test money. They haven’t been used with real money yet.</dd></div></dl></section>
 </main><script type="module">/*JS*/</script></body></html>

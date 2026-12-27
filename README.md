@@ -8,6 +8,17 @@ A safety layer for AI agent payments on Stellar. Testnet only, with free test mo
 - **How tracing the agent led to this:** https://youtu.be/LTkZ_Kgg0Ec (video)
 - **Watch the agent shop, one full run:** https://youtu.be/FTiYsxEqIc8 (video)
 
+## Who it is for
+
+**Developers whose AI agents buy data or services from sellers they don't know.**
+
+For example, your travel agent needs a fresh flight price and finds a cheap price feed it has never used. If it pays up front, the feed can send nothing, or send junk. With Heads Up, the money waits in the contract until a price record arrives that fits the agreed type, size, range and freshness.
+
+- **Why use it:** if nothing that fits arrives in time, your agent gets its money back. It can't spend past the limits you set. By default it also refuses sellers that have already failed someone else's agent.
+- **What sellers get:** they can see the money is held before they do any work, and they are paid as soon as a delivery passes the check. Nobody can report them on opinion alone.
+
+Today it suits results that fit in a small record, up to 2 KB. **We have no outside users yet.** Every buyer and seller in our runs is our own test account, and shared warnings only become useful as more agents join.
+
 ## Who holds the money?
 
 **Not the seller, and not us.** A contract on Stellar does: [see the escrow contract on testnet](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72). This is testnet money, with no real value.
@@ -20,15 +31,15 @@ The contract can only pay the order's seller or refund its buyer. It has no admi
 
 1. **Hold.** An agent buys through its own guard contract. The money waits in an escrow contract. The seller signs what it will deliver, and by when.
 2. **Check.** The escrow compares what arrived with those terms. If it fits, the seller is paid. If nothing that fits arrives by the deadline, the money goes back.
-3. **Warn.** If the seller had signed and then failed, the refund transaction also records a public warning. A seller that never signed gets none. Every guard reads the warnings inside its own `buy` call and, by default, refuses a warned seller.
+3. **Warn.** If the seller had signed and then failed, the refund transaction normally records a public warning too ([it can need a second call](#honest-limits)). A seller that never signed gets none. Every guard reads the warnings inside its own `buy` call and, by default, refuses a warned seller.
 
-An honest seller that slips up can deliver late for free within 24 hours, which clears the warning. Warnings also expire after 7 days.
+An honest seller that slips up can deliver late for free, which clears the warning, but only within 24 hours of the deadline. Otherwise a warning expires 7 days after it is recorded.
 
 <img src="docs/images/how-it-works.svg" width="680" alt="An AI agent buys through its guard, which checks limits and warnings. The guard sends the money to the escrow, which holds it and checks the delivery. The seller accepts and delivers to the escrow. If the delivery fits, the escrow pays the seller. If nothing that fits arrives in time, it refunds the guard and, if the seller had signed, records a warning in the alarm. The guard reads those shared warnings before every purchase, and every other guard reads them too.">
 
 Contracts can't wake themselves up, so someone must call `expire` once a deadline has passed. Anyone can. Our keeper does it in the demo.
 
-## Run it
+## How to run
 
 You need Node 22.12 or newer. No API key, no wallet and no Rust.
 

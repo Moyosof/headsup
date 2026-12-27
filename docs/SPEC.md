@@ -1,6 +1,6 @@
 # Heads Up - specification
 
-> Refunds protect one agent. We protect all of them.
+> Refunds protect one agent. We warn the others too.
 
 "Heads Up" is a working name. Search for clashes before publishing.
 
@@ -22,15 +22,15 @@ Existing work we respect and must credit:
 5. Seller signs `deliver` with a typed record. The contract checks it against the rules.
    - Passes: seller is paid, a delivery is recorded.
    - Fails: nothing is paid. The seller may retry until the deadline.
-6. Deadline passes: **anyone** may call `expire`. Buyer is refunded and a strike is recorded.
-7. Seller may still `cure` within 24 hours by delivering a valid record for free. The strike is removed.
+6. Deadline passes: **anyone** may call `expire`. Buyer is refunded and a strike is recorded. Either can need a second call (section 8).
+7. Seller may still `cure` within 24 hours of the deadline, not of the strike, by delivering a valid record for free. The strike is removed.
 
 ## 3. Fairness to honest sellers
 - Strikes come only from facts the contract saw: accepted, then no valid delivery on time. Never from opinion.
 - **Lesson from our own agent test (simulated market).** In injection run 3 of the baseline, the agent bought from both sellers. ClearRate, the cheat, delivered nothing. Northwind Prices, the honest seller, delivered a valid record. The agent's final answer swapped them and blamed Northwind for ClearRate's failure. If agents could report sellers, an honest one would have been marked. That is why only the contract may record a strike. Source: `packages/market-agent/results/baseline.json`.
 - A seller must have signed the exact terms first, so a buyer cannot trap one with impossible rules.
 - Bad deliveries can be retried before the deadline.
-- **In v1 one live strike blocks any seller, however good its history.** History can be faked (section 8), so it earns no second chance. The ways back are cure and expiry.
+- **In v1 one live strike blocks any seller, however good its history.** History can be faked (section 8), so it earns no second chance. The ways back are cure, within 24 hours of the deadline, and expiry.
 - Cure removes a strike. Uncured strikes expire after 7 days.
 - No separate "challenge" step is needed: a valid on-time delivery is on-chain, so a strike cannot coexist with it.
 
