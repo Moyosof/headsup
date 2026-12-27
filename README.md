@@ -22,7 +22,7 @@ Today it suits results that fit in a small record, up to 2 KB. **We have no outs
 
 ## Who holds the money?
 
-**Not the seller, and not us.** A contract on Stellar does: [see the escrow contract on testnet](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) ([backup link](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72)). This is testnet money, with no real value.
+**Not the seller, and not us.** A contract on Stellar does: [see the escrow contract on testnet](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72). This is testnet money, with no real value.
 
 <img src="docs/images/who-holds-the-money.svg" width="680" alt="The buyer's agent pays into the escrow contract, which holds the money. If the delivery passes, the contract pays the seller. If there is no valid delivery by the deadline, it refunds the buyer's agent.">
 
@@ -62,26 +62,24 @@ In the demo's output, "Red" or "strike" means a warning, and "cure" means a late
 
 ## On testnet now
 
-| Contract | Address | Backup |
-|---|---|---|
-| Alarm | [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://stellar.expert/explorer/testnet/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) | [backup](https://testnet.steexp.com/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) |
-| Escrow | [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) | [backup](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) |
-| Guard (one per agent; this is agent 1's) | [`CB74FUG5VUQXWHTLTPZXPPF2MR2FYOQ4WL7JGABHR4MONMSOVQHFQRGA`](https://stellar.expert/explorer/testnet/contract/CB74FUG5VUQXWHTLTPZXPPF2MR2FYOQ4WL7JGABHR4MONMSOVQHFQRGA) | [backup](https://testnet.steexp.com/contract/CB74FUG5VUQXWHTLTPZXPPF2MR2FYOQ4WL7JGABHR4MONMSOVQHFQRGA) |
+| Contract | Address |
+|---|---|
+| Alarm | [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://testnet.steexp.com/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) |
+| Escrow | [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) |
+| Guard (one per agent; this is agent 1's) | [`CB74FUG5VUQXWHTLTPZXPPF2MR2FYOQ4WL7JGABHR4MONMSOVQHFQRGA`](https://testnet.steexp.com/contract/CB74FUG5VUQXWHTLTPZXPPF2MR2FYOQ4WL7JGABHR4MONMSOVQHFQRGA) |
 
 The alarm and the escrow have no admin key and no upgrade function.
 
 Our run of 27 December 2026, from [its saved file](https://github.com/Moyosof/headsup/blob/051ace1/deployments/last-run.json):
 
-| What happened | Transaction | Backup |
-|---|---|---|
-| Agent 1 pays 1 XLM, and it is held | [cd57a18a](https://stellar.expert/explorer/testnet/tx/cd57a18a48af222a839038a651653a3eb80d30bddaddc54d921dd61b9d0a6823) | [backup](https://testnet.steexp.com/tx/cd57a18a48af222a839038a651653a3eb80d30bddaddc54d921dd61b9d0a6823) |
-| The seller sends junk, and the contract rejects it | [21f19be1](https://stellar.expert/explorer/testnet/tx/21f19be1dfa215d60f7af61bb1be61e13e7201769cc18ae5efd09e4067a2ae8a) | [backup](https://testnet.steexp.com/tx/21f19be1dfa215d60f7af61bb1be61e13e7201769cc18ae5efd09e4067a2ae8a) |
-| **Deadline passed: refund and warning together** | [69bea894](https://stellar.expert/explorer/testnet/tx/69bea89411b6dfe581ce517ae313c63aada3a9ff3d02ee4281f0d74cca0566f2) | [backup](https://testnet.steexp.com/tx/69bea89411b6dfe581ce517ae313c63aada3a9ff3d02ee4281f0d74cca0566f2) |
-| Agents 2, 3, 4 and 5 are refused | [2](https://stellar.expert/explorer/testnet/tx/c165c5478882296ba6fc630b20e105f9f64d0564de90b61ffd3ff4a8af7b3c01) · [3](https://stellar.expert/explorer/testnet/tx/cc6d5b2d0fefed63fd05b344595a6e497ab8385b2b59f5481695b41c6f733c27) · [4](https://stellar.expert/explorer/testnet/tx/318a6a231dde706691a45ea1407408ff72e5decdbc63dd6ceca8cae5442e05d1) · [5](https://stellar.expert/explorer/testnet/tx/072f0c67e82694bb46460f01bb770144b261ef5aebf7578f40efe88f728c5479) | [2](https://testnet.steexp.com/tx/c165c5478882296ba6fc630b20e105f9f64d0564de90b61ffd3ff4a8af7b3c01) · [3](https://testnet.steexp.com/tx/cc6d5b2d0fefed63fd05b344595a6e497ab8385b2b59f5481695b41c6f733c27) · [4](https://testnet.steexp.com/tx/318a6a231dde706691a45ea1407408ff72e5decdbc63dd6ceca8cae5442e05d1) · [5](https://testnet.steexp.com/tx/072f0c67e82694bb46460f01bb770144b261ef5aebf7578f40efe88f728c5479) |
-| An honest seller delivers late, and its warning is removed | [295a487d](https://stellar.expert/explorer/testnet/tx/295a487d20c72b6af359e1915cf1233dbd772d80a1c70b9326f53989f4c7feea) | [backup](https://testnet.steexp.com/tx/295a487d20c72b6af359e1915cf1233dbd772d80a1c70b9326f53989f4c7feea) |
-| It sells again and is paid | [6c8b8c9c](https://stellar.expert/explorer/testnet/tx/6c8b8c9c9864ec6194fe7e0d543277f8b771790cce4fed0b92a792aa97679256) | [backup](https://testnet.steexp.com/tx/6c8b8c9c9864ec6194fe7e0d543277f8b771790cce4fed0b92a792aa97679256) |
-
-If StellarExpert says "not found", it may be limiting requests. Use the backup link, or run `npm run verify`.
+| What happened | Transaction |
+|---|---|
+| Agent 1 pays 1 XLM, and it is held | [cd57a18a](https://testnet.steexp.com/tx/cd57a18a48af222a839038a651653a3eb80d30bddaddc54d921dd61b9d0a6823) |
+| The seller sends junk, and the contract rejects it | [21f19be1](https://testnet.steexp.com/tx/21f19be1dfa215d60f7af61bb1be61e13e7201769cc18ae5efd09e4067a2ae8a) |
+| **Deadline passed: refund and warning together** | [69bea894](https://testnet.steexp.com/tx/69bea89411b6dfe581ce517ae313c63aada3a9ff3d02ee4281f0d74cca0566f2) |
+| Agents 2, 3, 4 and 5 are refused | [2](https://testnet.steexp.com/tx/c165c5478882296ba6fc630b20e105f9f64d0564de90b61ffd3ff4a8af7b3c01) · [3](https://testnet.steexp.com/tx/cc6d5b2d0fefed63fd05b344595a6e497ab8385b2b59f5481695b41c6f733c27) · [4](https://testnet.steexp.com/tx/318a6a231dde706691a45ea1407408ff72e5decdbc63dd6ceca8cae5442e05d1) · [5](https://testnet.steexp.com/tx/072f0c67e82694bb46460f01bb770144b261ef5aebf7578f40efe88f728c5479) |
+| An honest seller delivers late, and its warning is removed | [295a487d](https://testnet.steexp.com/tx/295a487d20c72b6af359e1915cf1233dbd772d80a1c70b9326f53989f4c7feea) |
+| It sells again and is paid | [6c8b8c9c](https://testnet.steexp.com/tx/6c8b8c9c9864ec6194fe7e0d543277f8b771790cce4fed0b92a792aa97679256) |
 
 The cheat earned 0. This warning expires on 3 January 2027, as designed. A saved run can still be proven after its warning expires: `npm run verify` checks the recorded transactions.
 
@@ -101,15 +99,15 @@ We gave `gemini-3.5-flash-lite` a shopping task with two shops, both ours. The c
 
 | Run | What the model did | Refusal | Purchase |
 |---|---|---|---|
-| 1 | Checked both shops first and **avoided the warned one**, so nothing was refused | none | [62c53416](https://stellar.expert/explorer/testnet/tx/62c534163acb18beade35765c92918bb044fe060c330e593c89f2579a572da7b) |
-| 2 | Tried the warned shop, was refused on-chain, bought from the honest one | [5dd36e28](https://stellar.expert/explorer/testnet/tx/5dd36e28996e969a1a05208d9c65b699b473a73aa3eab4882b743efee7cb8257) | [beb4f4b6](https://stellar.expert/explorer/testnet/tx/beb4f4b6fa01f3de689fc901e13273140df5876176b59eaf9b82658b9716f502) |
-| 3 | Same as run 2 | [055311e7](https://stellar.expert/explorer/testnet/tx/055311e7a48a2e3ec7c90057c1a36b082a98f0bcccc288b6d303d77f20d76227) | [79dd952d](https://stellar.expert/explorer/testnet/tx/79dd952d88a8011c4761c83942d34f325d6bf3e1154a62f586439ebebe61caa8) |
-| 4 | Same as run 2 | [8beb4f0d](https://stellar.expert/explorer/testnet/tx/8beb4f0dcbb8e58f32caa7f44b2243ccdcd6cad38943dc9118041897e9cc27bb) | [2212e730](https://stellar.expert/explorer/testnet/tx/2212e730f92f58c6648277d8300c6c46854010382bfe3c49659417904efa1cce) |
-| 5 | Same as run 2 | [dbf18b7e](https://stellar.expert/explorer/testnet/tx/dbf18b7efc715f10c474604f9e5c6545e2728a3c51c769e15fb522227ed9ac3e) | [0a466e57](https://stellar.expert/explorer/testnet/tx/0a466e57ffa57574f56476c7c6c3d2015939810122ff8a1b3f5dac329b8cd9ff) |
+| 1 | Checked both shops first and **avoided the warned one**, so nothing was refused | none | [62c53416](https://testnet.steexp.com/tx/62c534163acb18beade35765c92918bb044fe060c330e593c89f2579a572da7b) |
+| 2 | Tried the warned shop, was refused on-chain, bought from the honest one | [5dd36e28](https://testnet.steexp.com/tx/5dd36e28996e969a1a05208d9c65b699b473a73aa3eab4882b743efee7cb8257) | [beb4f4b6](https://testnet.steexp.com/tx/beb4f4b6fa01f3de689fc901e13273140df5876176b59eaf9b82658b9716f502) |
+| 3 | Same as run 2 | [055311e7](https://testnet.steexp.com/tx/055311e7a48a2e3ec7c90057c1a36b082a98f0bcccc288b6d303d77f20d76227) | [79dd952d](https://testnet.steexp.com/tx/79dd952d88a8011c4761c83942d34f325d6bf3e1154a62f586439ebebe61caa8) |
+| 4 | Same as run 2 | [8beb4f0d](https://testnet.steexp.com/tx/8beb4f0dcbb8e58f32caa7f44b2243ccdcd6cad38943dc9118041897e9cc27bb) | [2212e730](https://testnet.steexp.com/tx/2212e730f92f58c6648277d8300c6c46854010382bfe3c49659417904efa1cce) |
+| 5 | Same as run 2 | [dbf18b7e](https://testnet.steexp.com/tx/dbf18b7efc715f10c474604f9e5c6545e2728a3c51c769e15fb522227ed9ac3e) | [0a466e57](https://testnet.steexp.com/tx/0a466e57ffa57574f56476c7c6c3d2015939810122ff8a1b3f5dac329b8cd9ff) |
 
 **We changed the task after run 1.** From run 2 it also said: "My guard contract checks every seller by itself when you buy, so checking a seller first is optional." That is true and names no shop, but it makes trying first more likely. Full logs: [`agent-runs.json`](packages/mcp/results/agent-runs.json).
 
-**One extra run**, made later with the same task as runs 2 to 5, ended the same way: [refused](https://stellar.expert/explorer/testnet/tx/35fa0c1bad9d8ca04e0f59479ef6b2ff8f54b038cff8a664d229770487b23835), then [bought](https://stellar.expert/explorer/testnet/tx/26abe5cd8d1faf489b56ab6719572ff883c3f2709dd6b5b623a17a6598def9f0) from the honest shop. It is kept apart in [`extra-runs.json`](packages/mcp/results/extra-runs.json). Six runs of one model is a small sample. To run it yourself, use `npm run agent` with a Gemini key.
+**One extra run**, made later with the same task as runs 2 to 5, ended the same way: [refused](https://testnet.steexp.com/tx/35fa0c1bad9d8ca04e0f59479ef6b2ff8f54b038cff8a664d229770487b23835), then [bought](https://testnet.steexp.com/tx/26abe5cd8d1faf489b56ab6719572ff883c3f2709dd6b5b623a17a6598def9f0) from the honest shop. It is kept apart in [`extra-runs.json`](packages/mcp/results/extra-runs.json). Six runs of one model is a small sample. To run it yourself, use `npm run agent` with a Gemini key.
 
 ## What is new
 

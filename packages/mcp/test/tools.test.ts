@@ -106,7 +106,7 @@ test('every reason for a refusal is explained, with its transaction', async () =
     const text = await setUp({ decide: () => refused(why) }).tools.buy(REQUEST);
     assert.match(text, /^REFUSED by the guard contract\. No money moved\./);
     assert.match(text, words);
-    assert.match(text, /https:\/\/stellar\.expert\/explorer\/testnet\/tx\/hash1/);
+    assert.match(text, /https:\/\/testnet\.steexp\.com\/tx\/hash1/);
   }
 });
 

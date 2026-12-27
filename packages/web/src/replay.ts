@@ -15,7 +15,7 @@ export interface Replay {
   agents: { name: string; text: string; link: string; url: string }[];
 }
 
-const txUrl = ({ tx }: SavedStep) => `https://stellar.expert/explorer/testnet/tx/${tx}`;
+const txUrl = ({ tx }: SavedStep) => `https://testnet.steexp.com/tx/${tx}`;
 
 function need<T>(value: T | undefined, what: string): T {
   if (value === undefined) throw new Error(`The saved run has no ${what}. Make a new one with: npm run demo`);

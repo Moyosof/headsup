@@ -57,7 +57,7 @@ export function loadRun(): SavedRun {
   }
 }
 
-export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+export const txUrl = (hash: string) => `https://testnet.steexp.com/tx/${hash}`;
 
 export function xlm(stroops: bigint | string): string {
   const value = BigInt(stroops);

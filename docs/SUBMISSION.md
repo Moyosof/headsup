@@ -35,11 +35,9 @@ Contracts can't wake themselves up. After a deadline someone must call `expire`,
 
 **Proof, from our testnet run of 27 December 2026:**
 
-- [The refund and the warning, in one transaction](https://stellar.expert/explorer/testnet/tx/69bea89411b6dfe581ce517ae313c63aada3a9ff3d02ee4281f0d74cca0566f2) ([backup](https://testnet.steexp.com/tx/69bea89411b6dfe581ce517ae313c63aada3a9ff3d02ee4281f0d74cca0566f2))
-- [Agent 2 is refused on-chain](https://stellar.expert/explorer/testnet/tx/c165c5478882296ba6fc630b20e105f9f64d0564de90b61ffd3ff4a8af7b3c01) ([backup](https://testnet.steexp.com/tx/c165c5478882296ba6fc630b20e105f9f64d0564de90b61ffd3ff4a8af7b3c01)). Agents 3, 4 and 5 were refused too: the links are in the [README](../README.md#on-testnet-now).
+- [The refund and the warning, in one transaction](https://testnet.steexp.com/tx/69bea89411b6dfe581ce517ae313c63aada3a9ff3d02ee4281f0d74cca0566f2)
+- [Agent 2 is refused on-chain](https://testnet.steexp.com/tx/c165c5478882296ba6fc630b20e105f9f64d0564de90b61ffd3ff4a8af7b3c01). Agents 3, 4 and 5 were refused too: the links are in the [README](../README.md#on-testnet-now).
 - The cheat earned 0.
-
-If StellarExpert says "not found", it may be limiting requests. Use the backup link, or run `npm run verify`.
 
 The sellers in the demo are ours, and their data is made up.
 
@@ -52,10 +50,10 @@ The sellers in the demo are ours, and their data is made up.
 - **Events as evidence.** A refusal is a successful transaction with an event, not an error, so it stays on record. `npm run verify` compares our saved copy of each contract call's result with the hash the network keeps.
 - **Storage costs.** Buyers and sellers pay to store only their own records, not the contracts' code.
 
-| Contract on testnet | Address | Backup |
-|---|---|---|
-| Alarm | [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://stellar.expert/explorer/testnet/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) | [backup](https://testnet.steexp.com/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) |
-| Escrow | [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) | [backup](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) |
+| Contract on testnet | Address |
+|---|---|
+| Alarm | [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://testnet.steexp.com/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) |
+| Escrow | [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) |
 
 On 27 December 2026 a fresh build of this source gave the same code hashes as the contracts on testnet. They are in [`deployments/testnet.json`](../deployments/testnet.json).
 

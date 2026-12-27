@@ -4,7 +4,7 @@ import type { Decision, GuardSettings, Level, Order, Stats, Why } from '@headsup
 
 const STROOPS = 10_000_000n;
 
-export const txUrl = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+export const txUrl = (hash: string) => `https://testnet.steexp.com/tx/${hash}`;
 
 /** Stroops as XLM without needless zeros, such as `0.5`. */
 export function xlm(stroops: bigint): string {

@@ -183,5 +183,5 @@ JS
 keep_alive "$alarm_id" "$escrow_id"
 
 echo "Deployed to testnet. Saved to $OUT"
-echo "  alarm   https://stellar.expert/explorer/testnet/contract/$alarm_id"
-echo "  escrow  https://stellar.expert/explorer/testnet/contract/$escrow_id"
+echo "  alarm   https://testnet.steexp.com/contract/$alarm_id"
+echo "  escrow  https://testnet.steexp.com/contract/$escrow_id"
