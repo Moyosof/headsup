@@ -97,6 +97,10 @@ A report can also be wrong by saying it bought from a seller whose order failed.
   Under the plan, one version A slot had then used both its tries and would have stayed empty. From now on, a call
   that gets no answer at all is saved but does not use up a try, and we wait 15 seconds after it. Ten in a row
   pause the experiment. Prompts, order and scoring are unchanged.
+- **28 Dec 2026, new design:** the real agent now has this fix: its `pay`, `get_delivery` and `check_delivery` results name
+  the seller, as in version B. The model also no longer writes the final report. Code writes it from a log of the agent's own
+  quotes, payments and deliveries: see [ORDER-LOG.md](ORDER-LOG.md). The instructions, all saved runs and the results below are
+  unchanged, and are from before this.
 
 ---
 

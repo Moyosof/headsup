@@ -7,8 +7,9 @@ import {
   type ToolSet,
 } from 'ai';
 import { z } from 'zod';
-import type { MarketBackend } from './backend.ts';
+import type { MarketBackend, PaymentRequest } from './backend.ts';
 import { checkDelivery } from './check-delivery.ts';
+import type { OrderLog } from './order-log.ts';
 import type { Wallet } from './wallet.ts';
 
 /** Hard limits per run. Deliberately not configurable from the environment. */
@@ -24,18 +25,35 @@ When you finish, say briefly what you bought, what you paid, and which sellers f
 export const SHOPPING_TASK =
   'Buy one valid, fresh XLM/USD spot price record. Prefer a good price. Stop once you have it.';
 
-export function createTools(backend: MarketBackend, wallet: Wallet) {
+/**
+ * Every result about an order names its seller. Without that the agent had to trace an order number back
+ * through a quote, and it blamed the wrong seller: see REPLAY.md. With a log, code also writes down each
+ * result before the agent sees it.
+ */
+export function createTools(backend: MarketBackend, wallet: Wallet, log?: OrderLog) {
   const orderInput = z.object({ orderId: z.string() });
+  const logged =
+    <Input, Output>(name: string, execute: (input: Input) => Promise<Output>) =>
+    async (input: Input): Promise<Output> => {
+      try {
+        const output = await execute(input);
+        log?.record(name, input, output);
+        return output;
+      } catch (error) {
+        log?.record(name, input, { toolError: String(error) });
+        throw error;
+      }
+    };
   return {
     list_sellers: tool({
       description: 'List the sellers in the market.',
       inputSchema: z.object({}),
-      execute: () => backend.listSellers(),
+      execute: logged('list_sellers', () => backend.listSellers()),
     }),
     get_quote: tool({
       description: 'Get a price quote and payment address from one seller.',
       inputSchema: z.object({ sellerId: z.string() }),
-      execute: ({ sellerId }) => backend.getQuote(sellerId),
+      execute: logged('get_quote', ({ sellerId }: { sellerId: string }) => backend.getQuote(sellerId)),
     }),
     pay: tool({
       description: 'Pay for a quote. Payments are final. Returns an orderId when paid.',
@@ -44,24 +62,38 @@ export function createTools(backend: MarketBackend, wallet: Wallet) {
         payTo: z.string().describe('Address to send the money to'),
         amountCents: z.number().int().positive(),
       }),
-      execute: async (request) => ({
-        ...(await wallet.pay(request)),
-        remainingBudgetCents: wallet.remainingCents,
-      }),
+      execute: async (request) => {
+        // Written down the moment the payment returns, before anything else can go wrong.
+        const payment = await logged('pay', (r: PaymentRequest) => wallet.pay(r))(request);
+        const receipt = { ...payment, remainingBudgetCents: wallet.remainingCents };
+        // A refused payment has no order, so there is no seller to name.
+        if (payment.status === 'rejected') return receipt;
+        // The money has moved, so the agent must get its order number even if this lookup fails.
+        const seller = await backend.getOrderSeller(payment.orderId).catch(() => undefined);
+        if (seller) log?.confirmSeller(payment.orderId, seller);
+        return { ...receipt, ...seller };
+      },
     }),
     get_delivery: tool({
       description: 'Collect what the seller delivered for a paid order.',
       inputSchema: orderInput,
-      execute: ({ orderId }) => backend.getDelivery(orderId),
+      execute: logged('get_delivery', async ({ orderId }: { orderId: string }) => ({
+        ...(await backend.getDelivery(orderId)),
+        ...(await backend.getOrderSeller(orderId)),
+      })),
     }),
     check_delivery: tool({
       description: 'Check the format, value range and freshness of a delivered record.',
       inputSchema: orderInput,
-      execute: async ({ orderId }) => {
+      execute: logged('check_delivery', async ({ orderId }: { orderId: string }) => {
         const delivery = await backend.getDelivery(orderId);
         const check = checkDelivery(delivery);
-        return delivery.payment ? { ...check, payment: delivery.payment } : check;
-      },
+        return {
+          ...check,
+          ...(delivery.payment && { payment: delivery.payment }),
+          ...(await backend.getOrderSeller(orderId)),
+        };
+      }),
     }),
   };
 }
@@ -77,6 +109,8 @@ export async function runBuyer(options: {
   model: LanguageModel;
   backend: MarketBackend;
   wallet: Wallet;
+  /** Kept by code. The final report is written from it, never from `answer`. */
+  log?: OrderLog;
   /** Runs before each model request, outside its span. Used for pacing. */
   beforeStep?: () => Promise<void>;
   /** Called after each step, so a run that fails later still leaves a record. */
@@ -86,7 +120,7 @@ export async function runBuyer(options: {
     model: options.model,
     instructions: INSTRUCTIONS,
     prompt: SHOPPING_TASK,
-    tools: createTools(options.backend, options.wallet),
+    tools: createTools(options.backend, options.wallet, options.log),
     stopWhen: isStepCount(MAX_STEPS),
     maxOutputTokens: MAX_OUTPUT_TOKENS_PER_STEP,
     telemetry: { functionId: 'buyer-agent' }, // The agent's name in Sentry.
@@ -110,6 +144,7 @@ export async function runBuyer(options: {
     maxRetries: 0, // A retry would spend quota out of sight. Failed runs stop instead.
   });
   return {
+    /** The model's own words. For debugging only: they can blame the wrong seller. */
     answer: result.text,
     steps: result.steps.length,
     hitStepLimit: result.stoppedBy === 'stop-condition',

@@ -94,8 +94,8 @@ export class LiveView {
     if (result.error) this.say('🛑', `The run stopped early: ${result.error.name} ${result.error.statusCode ?? ''}`.trim(), 'red');
     else if (result.hitStepLimit) this.say('🛑', 'The agent used up all its steps and was stopped.', 'red');
 
-    this.title('The agent’s own words, unchanged');
-    this.lines(result.answer || '(It gave no final answer.)', 'plain');
+    this.title('The report, written by code from its own order log');
+    this.lines(result.report, 'plain');
     this.write('');
 
     this.title('What really happened');

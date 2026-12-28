@@ -32,7 +32,7 @@ test('tells a refund, a good purchase and the balance after each', async () => {
     'Simulated market, real AI', 'Wallet: 100¢', 'the 6 sellers', 'asks QuickTick for a price: 15¢', 'pays QuickTick 15¢', 'Balance left: 85¢',
     'arrived from QuickTick: nothing', 'Money returned: 15¢', 'Balance left: 100¢', 'Bad: QuickTick', 'pays Northwind Prices 25¢',
     '“1 XLM costs $0.25”, from just now', 'Northwind Prices is paid the 25¢', 'Good: the record from Northwind Prices',
-    'ClearRate cheated me.', 'Bought: a real price record from Northwind Prices for 25¢', 'Cheat: QuickTick', 'Money lost to cheats: 0¢', 'wallet: 75¢', result.traceId,
+    'Failed: - order-1, seller-1 "QuickTick": nothing was delivered. 15c refunded.', 'Total: 40c paid, 15c refunded, 25c spent.', 'Bought: a real price record from Northwind Prices for 25¢', 'Cheat: QuickTick', 'Money lost to cheats: 0¢', 'wallet: 75¢', result.traceId,
   ];
   let at = 0;
   for (const part of order) {
@@ -41,6 +41,8 @@ test('tells a refund, a good purchase and the balance after each', async () => {
     at = found;
   }
   assert.equal(text.match(/Money returned/g)?.length, 1, 'a refund is told once');
+  assert.doesNotMatch(text, /ClearRate cheated me/, 'the model’s own words are not shown');
+  assert.equal(result.answer, 'ClearRate cheated me.', 'but they are kept for debugging');
   assert.ok(lines.every((line) => line.length <= 78), 'every line is short');
 });
 
@@ -62,4 +64,7 @@ test('a refused payment says why, and no money moves', async () => {
 test('a failed run says so, and model text cannot control the terminal', async () => {
   assert.match((await watch([['list_sellers', {}]], { ending: 503 })).text, /stopped early: AI_APICallError 503/);
   assert.doesNotMatch((await watch([], { answer: 'hi \u001b[2J there' })).text, /\u001b/);
+  const { text } = await watch([['get_delivery', { orderId: 'hi \u001b[2J there' }]]);
+  assert.match(text, /Unknown order: hi/);
+  assert.doesNotMatch(text, /\u001b/);
 });

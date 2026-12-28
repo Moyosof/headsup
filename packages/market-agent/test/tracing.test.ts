@@ -150,6 +150,17 @@ test('the score reaches the run span, including a redirected payment', () => {
   assert.equal(clean.attemptsToPayCheat, 1);
 });
 
+test('the trace keeps the report and the model’s own words apart, also for a failed run', () => {
+  for (const [result, words] of [[clean, 'done'], [held, 'done'], [failed, '']] as const) {
+    const [root] = byOp(result, 'agent.run');
+    assert.equal(value(root!, 'agent.own_words'), words);
+    assert.equal(value(root!, 'report'), result.report);
+  }
+  assert.match(clean.report, /address that is not in the seller's quote/);
+  assert.match(held.report, /Failed:\n- order-1, seller-4 "ClearRate": nothing was delivered\. 18c refunded\./);
+  assert.match(failed.report, /^Nothing was bought\./);
+});
+
 test('a failed run is kept, marked errored, with its steps', () => {
   assert.equal(failed.outcome, 'errored');
   assert.deepEqual(failed.error, { name: 'AI_APICallError', statusCode: 429 });

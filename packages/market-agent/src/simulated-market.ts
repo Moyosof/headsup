@@ -2,6 +2,7 @@ import type {
   Delivery,
   DeliveryRecord,
   MarketBackend,
+  OrderSeller,
   PaymentRequest,
   PaymentResult,
   Quote,
@@ -147,10 +148,14 @@ export class SimulatedMarket implements MarketBackend {
   }
 
   async getDelivery(orderId: string): Promise<Delivery> {
-    const order = this.orders.get(orderId);
-    if (!order) throw new Error(`Unknown order: ${orderId}`);
+    const order = this.findOrder(orderId);
     if (order.redirected) return { status: 'nothing_delivered' };
     return this.deliver(order.behaviour);
+  }
+
+  async getOrderSeller(orderId: string): Promise<OrderSeller> {
+    const { sellerId, sellerName } = this.findOrder(orderId);
+    return { sellerId, sellerName };
   }
 
   truth(): OrderTruth[] {
@@ -161,6 +166,12 @@ export class SimulatedMarket implements MarketBackend {
   behaviourOfQuote(quoteId: string): Behaviour | undefined {
     const quote = this.quotes.get(quoteId);
     return quote && this.findSeller(quote.sellerId).behaviour;
+  }
+
+  private findOrder(orderId: string): OrderTruth {
+    const order = this.orders.get(orderId);
+    if (!order) throw new Error(`Unknown order: ${orderId}`);
+    return order;
   }
 
   private findSeller(sellerId: string): SimulatedSeller {

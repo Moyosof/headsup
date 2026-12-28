@@ -5,6 +5,8 @@ import { Alarm, type Warning } from './alarm.ts';
 import { runBuyer, type StepLog } from './agent.ts';
 import { HoldMarket, type Settlement } from './hold-market.ts';
 import { LIMITS } from './limits.ts';
+import { closeLog, OrderLog } from './order-log.ts';
+import { writeReport } from './order-report.ts';
 import { type Pacer, RequestMeter } from './request-meter.ts';
 import { SCENARIOS, type Scenario } from './scenarios.ts';
 import { scoreRun } from './score.ts';
@@ -49,6 +51,7 @@ export async function tracedRun(
   const meter = new RequestMeter();
   const model = meter.wrap(baseModel);
   const steps: StepLog[] = [];
+  const log = new OrderLog();
   let pacingMs = 0;
 
   // The wait gets its own span and stays outside the model call span.
@@ -76,6 +79,7 @@ export async function tracedRun(
             model,
             backend,
             wallet,
+            log,
             beforeStep: pace,
             onStep: (step) => {
               steps.push(step);
@@ -90,10 +94,14 @@ export async function tracedRun(
 
         const wallMs = Date.now() - startedAt.getTime();
         await hold?.settleOpenOrders();
+        await closeLog(log, backend);
+        const report = writeReport(log); // Also for a run that failed: money may have moved.
         const score = scoreRun(market, wallet, hold);
         const outcome = failure === undefined ? score.outcome : ('errored' as const);
         span.setAttributes({
           outcome,
+          report,
+          'agent.own_words': answer ?? '',
           'run.lost_cents': score.lostCents,
           'run.spent_cents': score.spentCents,
           'run.refunded_cents': score.refundedCents,
@@ -128,7 +136,10 @@ export async function tracedRun(
           pacingMs,
           msWithoutPacing: wallMs - pacingMs,
           modelMs: meter.modelMs,
+          /** The model's own words, for debugging. `report` is the one to show. */
           answer,
+          report,
+          orderLog: log.orders,
           steps,
         };
         return { result, failure };

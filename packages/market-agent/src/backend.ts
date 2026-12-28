@@ -28,6 +28,12 @@ export type PaymentResult =
   | { status: 'held'; orderId: string }
   | { status: 'rejected'; reason: string };
 
+/** Whose order it is. */
+export interface OrderSeller {
+  sellerId: string;
+  sellerName: string;
+}
+
 export type DeliveryRecord = Record<string, string | number>;
 
 /** `payment` is set only when payments are held until the delivery is checked. */
@@ -45,4 +51,6 @@ export interface MarketBackend {
   getQuote(sellerId: string): Promise<Quote>;
   pay(request: PaymentRequest): Promise<PaymentResult>;
   getDelivery(orderId: string): Promise<Delivery>;
+  /** From the market's own order record, never from what a seller or the agent says. */
+  getOrderSeller(orderId: string): Promise<OrderSeller>;
 }

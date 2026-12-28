@@ -24,6 +24,8 @@ npm run demo -w packages/market-agent       # view saved runs at http://localhos
 - `src/wallet.ts`: budget and per-payment cap, enforced in code.
 - `src/hold-market.ts`: the fix. Holds each payment until the delivery passes a check in code.
 - `src/alarm.ts`: warnings shared by all agents, written only when that check fails.
+- `src/order-log.ts` and `src/order-report.ts`: code writes the final report, not the model. See
+  [ORDER-LOG.md](ORDER-LOG.md).
 - `src/agent.ts`: the agent and its five tools. A run stops after 20 steps.
 
 - `src/sentry-transport.ts`: sends traces patiently and records what Sentry accepted.

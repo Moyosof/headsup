@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runBuyer, type StepLog } from '../src/agent.ts';
 import { HoldMarket } from '../src/hold-market.ts';
@@ -21,6 +22,26 @@ const comparable = (value: unknown) =>
     ),
   );
 
+const RECEIPTS = ['pay', 'get_delivery', 'check_delivery'];
+
+/** The agent's prompt with its receipts as they were before 28 Dec 2026, when they named no seller. */
+function oldReceipts(prompt: unknown) {
+  const copy = JSON.parse(JSON.stringify(prompt));
+  let named = 0;
+  for (const { role, content } of copy) {
+    if (role !== 'tool') continue;
+    for (const { toolName, output } of content) {
+      if (!RECEIPTS.includes(toolName)) continue;
+      assert.ok(output.value.sellerId && output.value.sellerName, `${toolName} names the seller`);
+      delete output.value.sellerId;
+      delete output.value.sellerName;
+      named += 1;
+    }
+  }
+  assert.ok(named >= 5);
+  return copy;
+}
+
 for (const { id } of CASES) {
   test(`${id}: version A sends what the real agent sent before its report`, async () => {
     const run = loadCase(id);
@@ -34,7 +55,14 @@ for (const { id } of CASES) {
 
     const real = agent.doGenerateCalls.at(-1)!;
     const rebuilt = replay.doGenerateCalls[0]!;
-    assert.deepEqual(comparable(rebuilt.prompt), comparable(real.prompt));
+    assert.deepEqual(comparable(rebuilt.prompt), comparable(oldReceipts(real.prompt)));
+    // With names on its receipts, today's agent sends what version B sent, down to the order of the fields.
+    const named = scriptedModel([]);
+    await askForReport({ originalRun: id, variant: 'B', repeat: 1, attempt: 1 }, named, await agentSettings());
+    assert.equal(
+      JSON.stringify(comparable(named.doGenerateCalls[0]!.prompt)),
+      JSON.stringify(comparable(real.prompt)),
+    );
     assert.deepEqual(comparable(rebuilt.tools), comparable(real.tools));
     for (const setting of ['maxOutputTokens', 'toolChoice', 'temperature', 'topP', 'topK', 'seed'] as const) {
       assert.deepEqual(rebuilt[setting], real[setting], setting);
@@ -61,6 +89,25 @@ for (const { id } of CASES) {
     assert.deepEqual(stripped, JSON.parse(JSON.stringify(rebuildMessages(run, 'A'))));
   });
 }
+
+test('versions A and B still hold exactly the tool calls and results that were sent on 26 Dec', () => {
+  const saved = JSON.parse(readFileSync(new URL('../results/replay-requests.json', import.meta.url), 'utf8'));
+  for (const { id } of CASES) {
+    for (const variant of ['A', 'B'] as const) {
+      const sent = saved[`${id}/${variant}`].contents.slice(1).flatMap((m: { parts: object[] }) => m.parts);
+      const parts = JSON.parse(JSON.stringify(rebuildMessages(loadCase(id), variant))).flatMap((m: { content: object[] }) => m.content);
+      assert.equal(parts.length, sent.length);
+      parts.forEach((part: { toolCallId: string; toolName: string; input?: object; output?: { value: object } }, i: number) => {
+        const { functionCall, functionResponse } = sent[i];
+        const expected = functionCall
+          ? [functionCall.id, functionCall.name, functionCall.args]
+          : [functionResponse.id, functionResponse.name, functionResponse.response.content];
+        const actual = [part.toolCallId, part.toolName, functionCall ? part.input : part.output!.value];
+        assert.equal(JSON.stringify(actual), JSON.stringify(expected));
+      });
+    }
+  }
+});
 
 test('of the 50 saved reports, only the three known ones are scored false', () => {
   const runs = ['baseline.json', 'hold.json', 'relay.json'].flatMap(loadRuns).filter((r) => r.answer);

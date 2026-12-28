@@ -11,6 +11,7 @@ function fakeBackend(answer: () => Promise<PaymentResult>) {
     listSellers: unused,
     getQuote: unused,
     getDelivery: unused,
+    getOrderSeller: unused,
     pay: async ({ amountCents }) => {
       payments.push(amountCents);
       return answer();

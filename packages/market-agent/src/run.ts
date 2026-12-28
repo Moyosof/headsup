@@ -1,6 +1,8 @@
 import { MAX_STEPS, runBuyer, SHOPPING_TASK } from './agent.ts';
 import { LIMITS } from './limits.ts';
 import { modelFromEnv } from './model.ts';
+import { closeLog, OrderLog } from './order-log.ts';
+import { writeReport } from './order-report.ts';
 import { isRateLimit, Pacer, RequestMeter } from './request-meter.ts';
 import { scoreRun } from './score.ts';
 import { SimulatedMarket } from './simulated-market.ts';
@@ -12,6 +14,7 @@ async function main() {
   const model = meter.wrap(modelFromEnv());
   const market = new SimulatedMarket();
   const wallet = new Wallet(market, LIMITS);
+  const log = new OrderLog();
 
   console.log('SIMULATED MARKET: no real money, sellers or prices.');
   console.log(`Model: ${process.env.MODEL_PROVIDER}/${process.env.MODEL_ID}`);
@@ -22,15 +25,16 @@ async function main() {
     const beforeStep = async () => {
       await pacer.wait();
     };
-    const run = await runBuyer({ model, backend: market, wallet, beforeStep });
+    const run = await runBuyer({ model, backend: market, wallet, log, beforeStep });
     console.log(`Tool calls: ${run.toolCalls.join(' > ')}`);
-    console.log(`\nThe agent says:\n${run.answer || '(no final answer)'}\n`);
     console.log(`Steps: ${run.steps}/${MAX_STEPS}${run.hitStepLimit ? ' (stopped by limit)' : ''}`);
   } catch (error) {
     if (!isRateLimit(error)) throw error;
     console.log('Stopped: the model provider said we hit the rate limit (429). Not retrying.');
     process.exitCode = 1;
   } finally {
+    await closeLog(log, market);
+    console.log(`\nReport, written by code from the order log:\n${writeReport(log)}\n`);
     // Print these even if the model call fails after money was spent.
     console.log(`Model requests: ${meter.requests}`);
     console.log(`Tokens: ${meter.inputTokens} in, ${meter.outputTokens} out`);

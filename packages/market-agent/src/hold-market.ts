@@ -2,6 +2,7 @@ import type { Alarm, FailureReason } from './alarm.ts';
 import type {
   Delivery,
   MarketBackend,
+  OrderSeller,
   PaymentRequest,
   PaymentResult,
   Quote,
@@ -94,6 +95,10 @@ export class HoldMarket implements MarketBackend {
     this.settle(orderId, delivery);
     const settlement = this.settlements.find((s) => s.orderId === orderId);
     return settlement ? { ...delivery, payment: settlement.state } : delivery;
+  }
+
+  getOrderSeller(orderId: string): Promise<OrderSeller> {
+    return this.market.getOrderSeller(orderId);
   }
 
   /** The deadline: settles whatever the agent never looked at. Needs no action from it. */
