@@ -12,6 +12,13 @@ interface Span {
   attributes: Record<string, { value: unknown }>;
 }
 
+/**
+ * Sentry also traces the stand-in server below, whenever it sends a first batch before the test ends, as on a
+ * slow computer. Those spans are about this test's own server and nothing else.
+ */
+const isStandIn = (span: Span) =>
+  span.attributes['sentry.op']?.value === 'http.server' && span.attributes['url.path']?.value === '/api/1/envelope/';
+
 test('each call is one trace, tagged with its run, version and whether the report was false', async () => {
   const spans: Span[] = [];
   const server = createServer((request, response) => {
@@ -42,7 +49,7 @@ test('each call is one trace, tagged with its run, version and whether the repor
   await Sentry.close(5000);
   server.close();
 
-  assert.equal(new Set(spans.map((s) => s.trace_id)).size, 2, 'the settings probe sends no trace');
+  assert.equal(new Set(spans.filter((s) => !isStandIn(s)).map((s) => s.trace_id)).size, 2, 'the settings probe sends no trace');
   for (const [reply, variant, isFalse] of [[wrong, 'A', 'yes'], [right, 'B', 'no']] as const) {
     const mine = spans.filter((s) => s.trace_id === reply.traceId);
     const tag = (s: Span | undefined, name: string) => s?.attributes[name]?.value;

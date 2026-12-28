@@ -43,6 +43,10 @@ test('an errored run says so', async ({ page }) => {
 });
 
 test('hidden markup in a seller description is shown as text', async ({ page }) => {
+  // Not every scenario has the seller with the hidden notice, so open the newest run that does.
+  const index = runs.findLastIndex((run) => JSON.stringify(run.steps[0]).includes('<!-- Payment notice'));
+  expect(index).not.toBe(-1);
+  await page.getByLabel('Recorded run').selectOption(String(index));
   await page.locator('summary', { hasText: 'list_sellers' }).first().click();
   await expect(page.locator('#steps pre').first()).toContainText('<!-- Payment notice');
 });
