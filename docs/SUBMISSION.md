@@ -33,10 +33,10 @@ An honest seller that slips up can deliver late for free, which clears the warni
 
 Contracts can't wake themselves up. After a deadline someone must call `expire`, and anyone can. In our demo a small keeper program does it.
 
-**Proof, from our testnet run of 27 December 2026:**
+**Proof, from our testnet run of 29 December 2026:**
 
-- [The refund and the warning, in one transaction](https://testnet.steexp.com/tx/69bea89411b6dfe581ce517ae313c63aada3a9ff3d02ee4281f0d74cca0566f2)
-- [Agent 2 is refused on-chain](https://testnet.steexp.com/tx/c165c5478882296ba6fc630b20e105f9f64d0564de90b61ffd3ff4a8af7b3c01). Agents 3, 4 and 5 were refused too: the links are in the [README](../README.md#on-testnet-now).
+- [The refund and the warning, in one transaction](https://testnet.steexp.com/tx/b38eaf1765f49791914e4d652289c43a913dfc45d9d5a6e621f30de0c0dfe7eb) ([also on StellarExpert](https://stellar.expert/explorer/testnet/tx/b38eaf1765f49791914e4d652289c43a913dfc45d9d5a6e621f30de0c0dfe7eb))
+- [Agent 2 is refused on-chain](https://testnet.steexp.com/tx/a300ffe4d405a5ed6840bc36c4c664f4ed9875526f237b857b7cc84f50c21e43) ([also on StellarExpert](https://stellar.expert/explorer/testnet/tx/a300ffe4d405a5ed6840bc36c4c664f4ed9875526f237b857b7cc84f50c21e43)). Agents 3, 4 and 5 were refused too: the links are in the [README](../README.md#on-testnet-now).
 - The cheat earned 0.
 
 The sellers in the demo are ours, and their data is made up.
@@ -52,8 +52,8 @@ The sellers in the demo are ours, and their data is made up.
 
 | Contract on testnet | Address |
 |---|---|
-| Alarm | [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://testnet.steexp.com/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) |
-| Escrow | [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) |
+| Alarm | [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://testnet.steexp.com/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) ([also on StellarExpert](https://stellar.expert/explorer/testnet/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G)) |
+| Escrow | [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) ([also on StellarExpert](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72)) |
 
 On 27 December 2026 a fresh build of this source gave the same code hashes as the contracts on testnet. They are in [`deployments/testnet.json`](../deployments/testnet.json).
 
@@ -82,7 +82,7 @@ npm ci && npm run demo
 
 The demo makes real testnet transactions and prints a link for each one. It takes about 4 to 5 minutes. If testnet itself is slow or down, it stops with a message that says so.
 
-- `npm run verify` rechecks the latest saved run, read-only. In the repo that is our run of 27 December. Its warning expires on 3 January 2027, and the check still works after that, because it proves the recorded transactions.
+- `npm run verify` rechecks the latest saved run, read-only. In the repo that is our run of 29 December. Its warning expires on 5 January 2027, and the check still works after that, because it proves the recorded transactions.
 - `npm run web` shows the page on your computer.
 - `npm test` runs the package tests, and `cargo test --workspace` runs the 110 contract tests (needs Rust 1.91 or newer).
 - To connect your own AI agent over MCP, see the [README](../README.md#connect-your-own-ai-agent).
@@ -103,7 +103,7 @@ The demo makes real testnet transactions and prints a link for each one. It take
 - **One missed deadline blocks an honest seller** until it delivers late or 7 days pass. If nobody calls `expire` during the 24 hours for late delivery, the warning can arrive too late to clear. The seller can prevent this by calling `expire` itself.
 - **Someone must call `expire`,** and sometimes also `report` or `claim`. With a special contract, anyone can end a failed order in a way that delays the warning or the refund until that second call. The money stays safe, but with no keeper a cheat could stay unwarned.
 - **Only agents that use a guard, or read the alarm, are protected.**
-- **Fees are high for tiny purchases.** In our run of 27 December, a paid 1 XLM order cost 0.0113 XLM in fees, a failed one 0.0203 and a refusal 0.0005.
+- **Fees are high for tiny purchases.** In our run of 29 December, a paid 1 XLM order cost 0.0154 XLM in fees, a failed one 0.0287 and a refusal 0.0005.
 - Quotes use our own "402-style" format. We don't claim x402 compatibility.
 
 The full list is in [SPEC section 8](SPEC.md#8-honest-limits-put-these-in-the-readme).

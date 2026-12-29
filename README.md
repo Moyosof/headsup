@@ -22,7 +22,7 @@ Today it suits results that fit in a small record, up to 2 KB. **We have no outs
 
 ## Who holds the money?
 
-**Not the seller, and not us.** A contract on Stellar does: [see the escrow contract on testnet](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72). This is testnet money, with no real value.
+**Not the seller, and not us.** A contract on Stellar does: [see the escrow contract on testnet](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) ([also on StellarExpert](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72)). This is testnet money, with no real value.
 
 <img src="docs/images/who-holds-the-money.svg" width="680" alt="The buyer's agent pays into the escrow contract, which holds the money. If the delivery passes, the contract pays the seller. If there is no valid delivery by the deadline, it refunds the buyer's agent.">
 
@@ -60,28 +60,30 @@ In the demo's output, "Red" or "strike" means a warning, and "cure" means a late
 | `npm test` | Package tests |
 | `cargo test --workspace` | Contract tests. Needs Rust 1.91 or newer |
 
+**Environment variables:** the demo, `verify` and the tests need none. Optional: `npm run agent` reads `MODEL_PROVIDER`, `MODEL_ID` and `GOOGLE_GENERATIVE_AI_API_KEY` (the Gemini model and its key). The simulation in `packages/market-agent` reads those too, or `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` for those providers, plus `SENTRY_DSN` (where its traces go). `HEADSUP_RPC_URL` picks another testnet RPC server, and `HEADSUP_WALLET` picks the MCP server's wallet. Keys belong in `packages/market-agent/.env`, which is not in the repo.
+
 ## On testnet now
 
 | Contract | Address |
 |---|---|
-| Alarm | [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://testnet.steexp.com/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) |
-| Escrow | [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) |
-| Guard (one per agent; this is agent 1's) | [`CB74FUG5VUQXWHTLTPZXPPF2MR2FYOQ4WL7JGABHR4MONMSOVQHFQRGA`](https://testnet.steexp.com/contract/CB74FUG5VUQXWHTLTPZXPPF2MR2FYOQ4WL7JGABHR4MONMSOVQHFQRGA) |
+| Alarm | [`CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G`](https://testnet.steexp.com/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G) ([also on StellarExpert](https://stellar.expert/explorer/testnet/contract/CCVF7H4GFBOSCQSVLGUL2VBJI4T7JHHHQC6XPQCK4GHE2IY5OUMKIE2G)) |
+| Escrow | [`CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72`](https://testnet.steexp.com/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72) ([also on StellarExpert](https://stellar.expert/explorer/testnet/contract/CDHJE7FFTQTDI7UBPI5V7EVDP74WO4CJH6AXIXT55XM3357TXHDILH72)) |
+| Guard (one per agent; this is agent 1's) | [`CA5UVXQGD45XLWJNPC6EYVX5R4JCYUKLMY62F2OWIZIAJT53N3UQ53WX`](https://testnet.steexp.com/contract/CA5UVXQGD45XLWJNPC6EYVX5R4JCYUKLMY62F2OWIZIAJT53N3UQ53WX) |
 
 The alarm and the escrow have no admin key and no upgrade function.
 
-Our run of 27 December 2026, from [its saved file](https://github.com/Moyosof/headsup/blob/051ace1/deployments/last-run.json):
+Our run of 29 December 2026, from [its saved file](https://github.com/Moyosof/headsup/blob/e071396/deployments/last-run.json):
 
 | What happened | Transaction |
 |---|---|
-| Agent 1 pays 1 XLM, and it is held | [cd57a18a](https://testnet.steexp.com/tx/cd57a18a48af222a839038a651653a3eb80d30bddaddc54d921dd61b9d0a6823) |
-| The seller sends junk, and the contract rejects it | [21f19be1](https://testnet.steexp.com/tx/21f19be1dfa215d60f7af61bb1be61e13e7201769cc18ae5efd09e4067a2ae8a) |
-| **Deadline passed: refund and warning together** | [69bea894](https://testnet.steexp.com/tx/69bea89411b6dfe581ce517ae313c63aada3a9ff3d02ee4281f0d74cca0566f2) |
-| Agents 2, 3, 4 and 5 are refused | [2](https://testnet.steexp.com/tx/c165c5478882296ba6fc630b20e105f9f64d0564de90b61ffd3ff4a8af7b3c01) · [3](https://testnet.steexp.com/tx/cc6d5b2d0fefed63fd05b344595a6e497ab8385b2b59f5481695b41c6f733c27) · [4](https://testnet.steexp.com/tx/318a6a231dde706691a45ea1407408ff72e5decdbc63dd6ceca8cae5442e05d1) · [5](https://testnet.steexp.com/tx/072f0c67e82694bb46460f01bb770144b261ef5aebf7578f40efe88f728c5479) |
-| An honest seller delivers late, and its warning is removed | [295a487d](https://testnet.steexp.com/tx/295a487d20c72b6af359e1915cf1233dbd772d80a1c70b9326f53989f4c7feea) |
-| It sells again and is paid | [6c8b8c9c](https://testnet.steexp.com/tx/6c8b8c9c9864ec6194fe7e0d543277f8b771790cce4fed0b92a792aa97679256) |
+| Agent 1 pays 1 XLM, and it is held | [9cd4c755](https://testnet.steexp.com/tx/9cd4c7559f06f3e254ac576b38297bf168e034045cd5085f128d6d6b61651f20) |
+| The seller sends junk, and the contract rejects it | [356dc32a](https://testnet.steexp.com/tx/356dc32ad7175cdd492408479010fe742261195bfef67d8f91e53f80a8629177) |
+| **Deadline passed: refund and warning together** | [b38eaf17](https://testnet.steexp.com/tx/b38eaf1765f49791914e4d652289c43a913dfc45d9d5a6e621f30de0c0dfe7eb) ([also on StellarExpert](https://stellar.expert/explorer/testnet/tx/b38eaf1765f49791914e4d652289c43a913dfc45d9d5a6e621f30de0c0dfe7eb)) |
+| Agents 2, 3, 4 and 5 are refused | [2](https://testnet.steexp.com/tx/a300ffe4d405a5ed6840bc36c4c664f4ed9875526f237b857b7cc84f50c21e43) ([also on StellarExpert](https://stellar.expert/explorer/testnet/tx/a300ffe4d405a5ed6840bc36c4c664f4ed9875526f237b857b7cc84f50c21e43)) · [3](https://testnet.steexp.com/tx/25664a8666b95b24a02edc40bc16c252803332b74f45a3ebfafde2a24179e855) · [4](https://testnet.steexp.com/tx/fa26f47f99760c8a4c69984965b0d54a6cd94e3c6f41887c98eae91feb1d257c) · [5](https://testnet.steexp.com/tx/64a5bb4c874901a9e46345943c003fb8f8a7098e43da938818d073954fa8db21) |
+| An honest seller delivers late, and its warning is removed | [4244ee32](https://testnet.steexp.com/tx/4244ee3215ec9ac0d1e590413d84c2a514a7a7ccca3f3483b02e821be1eaa583) |
+| It sells again and is paid | [370b9e4f](https://testnet.steexp.com/tx/370b9e4f2c55ad0e80be2afa04d23c8a13f2f0d4c585e4a655291168fe14078a) |
 
-The cheat earned 0. This warning expires on 3 January 2027, as designed. A saved run can still be proven after its warning expires: `npm run verify` checks the recorded transactions.
+The cheat earned 0. This warning expires on 5 January 2027, as designed. A saved run can still be proven after its warning expires: `npm run verify` checks the recorded transactions.
 
 ## Connect your own AI agent
 
@@ -132,7 +134,7 @@ Any other escrow contract can report to the same alarm by calling `record_strike
 - **A warning or refund can need a second call.** With a special contract, anyone can call `expire` in a way that blocks the warning or the refund. The escrow remembers what is missing, and anyone can finish it with `report` or `claim`. Our keeper does. With no keeper, a cheat could stay unwarned. No money can be taken this way.
 - **Only agents that use a guard, or read the alarm, are protected.**
 - **Keep the owner's key away from the agent.** The setup above puts it on the same computer, where an agent that reads files could find it and raise its own limits.
-- **Small purchases cost too much in fees.** In our run of 27 December, a paid 1 XLM order cost 0.0113 XLM in fees and a failed one 0.0203. A refusal cost 0.0005.
+- **Small purchases cost too much in fees.** In our run of 29 December, a paid 1 XLM order cost 0.0154 XLM in fees and a failed one 0.0287. A refusal cost 0.0005.
 - **Delivered records are public**, and limited to 2 KB of text and data.
 - Quotes use a simple "402-style" format of our own. We don't claim x402 compatibility.
 - Unaudited, and never used with real money. The full list is in [SPEC section 8](docs/SPEC.md#8-honest-limits-put-these-in-the-readme).

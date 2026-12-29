@@ -24,6 +24,8 @@ test('the built page works from a subfolder: every link is in the page, a file n
   const { escrow } = JSON.parse(readFileSync(join(web, '../../deployments/testnet.json'), 'utf8')) as { escrow: { id: string } };
   const contract = markup.match(/<a href="([^"]*)"[^>]*>See the contract on Stellar<\/a>/)?.[1];
   assert.equal(contract, `https://testnet.steexp.com/contract/${escrow.id}`, 'the contract link opens the deployed escrow');
+  const expert = markup.match(/<a class="also" href="([^"]*)"[^>]*>\(also on StellarExpert\)<\/a>/)?.[1];
+  assert.equal(expert, `https://stellar.expert/explorer/testnet/contract/${escrow.id}`, 'the second link opens the same escrow');
   assert.ok(!page.includes('{{') && !page.includes('/*JS*/') && !page.includes('/*FONTS*/'), 'every placeholder was filled in');
 
   // What makes the page quick: pictures and the seller check's big script are not in the page itself.

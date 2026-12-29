@@ -56,6 +56,7 @@ const page = readFileSync(here('src/page.html'), 'utf8')
   // FILM_LINK in the environment is for trying a link out before it goes in film.ts.
   .replace('<!--FILM-->', () => filmSection(process.env.FILM_LINK ?? FILM_LINK))
   .replace('{{escrowUrl}}', `https://testnet.steexp.com/contract/${replay.escrow}`)
+  .replace('{{escrowExpertUrl}}', `https://stellar.expert/explorer/testnet/contract/${replay.escrow}`)
   .replace(/\{\{(\w+)\}\}/g, (_, name: string) => picture(name))
   .replace('/*JS*/', () => script);
 files.set('index.html', Buffer.from(page));

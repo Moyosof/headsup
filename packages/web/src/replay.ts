@@ -11,11 +11,14 @@ export interface Replay {
   honest: string;
   /** The transaction that refunded agent 1 and recorded the warning. */
   strikeUrl: string;
+  /** The same transaction on a second explorer. */
+  strikeExpertUrl: string;
   /** In the order the page shows them. */
-  agents: { name: string; text: string; link: string; url: string }[];
+  agents: { name: string; text: string; link: string; url: string; expertUrl?: string }[];
 }
 
 const txUrl = ({ tx }: SavedStep) => `https://testnet.steexp.com/tx/${tx}`;
+const expertTxUrl = ({ tx }: SavedStep) => `https://stellar.expert/explorer/testnet/tx/${tx}`;
 
 function need<T>(value: T | undefined, what: string): T {
   if (value === undefined) throw new Error(`The saved run has no ${what}. Make a new one with: npm run demo`);
@@ -35,10 +38,11 @@ export function replayOf(run: SavedRun): Replay {
   const strike = need(ended('expire', order.id), 'refund transaction');
   const junk = ended('deliver', order.id)?.call?.answer === 'false';
 
-  const refused = others.map(({ name, address }) => {
+  const refused = others.map(({ name, address }, i) => {
     const step = need(steps.find(({ call }) => call?.contract === address && call.fn === 'buy'), `purchase attempt by ${name}`);
     if (step.call?.answer !== 'Refused(SellerRed)') throw new Error(`${name} was not refused in the saved run: ${step.call?.answer}`);
-    return { name, text: 'Warned. Refuses to pay.', link: 'See the refusal', url: txUrl(step) };
+    // Only the first refusal gets a second explorer link, to keep the page tidy.
+    return { name, text: 'Warned. Refuses to pay.', link: 'See the refusal', url: txUrl(step), ...(i === 0 ? { expertUrl: expertTxUrl(step) } : {}) };
   });
 
   const day = new Date(run.startedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -50,6 +54,7 @@ export function replayOf(run: SavedRun): Replay {
     faulty: faulty.address,
     honest: honest.address,
     strikeUrl: txUrl(strike),
+    strikeExpertUrl: expertTxUrl(strike),
     agents: [
       { name: first.name, text: `${junk ? 'Junk' : 'Nothing'} came. Money back.`, link: 'See the refund', url: txUrl(strike) },
       ...refused,

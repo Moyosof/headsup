@@ -52,9 +52,10 @@ row.innerHTML=src.map((s,i)=>`<div class="ag" style="order:${small()?i*2:i}"><im
 addEventListener('resize',()=>{document.querySelectorAll('.ag').forEach((e,i)=>e.style.order=small()?i*2:i);document.querySelectorAll('.st').forEach((e,i)=>e.style.order=small()?i*2+1:i+5)});
 const ag=[...document.querySelectorAll('.ag')],st=[...document.querySelectorAll('.st')],him=$('#him'),go=$('#go'),fh=$('#fh');let on=false,run=0;
 const sim=$('#sim'),simulation=sim.textContent;
-const set=(i,s,t)=>{ag[i].dataset.s=s;st[i].dataset.s=s;st[i].children[1].textContent=t;st[i].querySelector('a')?.remove()};
+const set=(i,s,t)=>{ag[i].dataset.s=s;st[i].dataset.s=s;st[i].children[1].textContent=t;st[i].querySelectorAll('a').forEach(a=>a.remove())};
 // With Heads Up on, each agent links to what really happened to it on testnet.
-const real=(i,s)=>{const a=replay.agents[i],l=document.createElement('a');set(i,s,a.text);l.href=a.url;l.target='_blank';l.rel='noopener';l.textContent=a.link;l.setAttribute('aria-label',`${who[i][0]}, ${a.name} in the run: ${a.link}, opens in a new tab`);st[i].append(l)};
+const real=(i,s)=>{const a=replay.agents[i],l=document.createElement('a');set(i,s,a.text);l.href=a.url;l.target='_blank';l.rel='noopener';l.textContent=a.link;l.setAttribute('aria-label',`${who[i][0]}, ${a.name} in the run: ${a.link}, opens in a new tab`);st[i].append(l);
+  if(a.expertUrl){const x=l.cloneNode();x.href=a.expertUrl;x.className='also';x.textContent='(also on StellarExpert)';x.setAttribute('aria-label',`${who[i][0]}, ${a.name} in the run: the same transaction, also on StellarExpert, opens in a new tab`);st[i].append(' ',x)}};
 async function play(){const me=++run,wait=ms=>new Promise(r=>setTimeout(r,still?0:ms));him.classList.remove('broke');him.style.setProperty('--i',0);
   go.textContent=on?'Turn Heads Up off':'Turn Heads Up on';go.classList.toggle('is',on);fh.textContent=on?'He gets one try.':'One cheat. Five victims.';sim.textContent=on?replay.label:simulation;for(let i=0;i<5;i++)set(i,'','');
   for(let i=0;i<5;i++){him.style.setProperty('--i',i);set(i,'now',on?i?'Checks for warnings…':'Money held…':'Pays him…');await wait(i?750:1000);if(me!==run)return;
@@ -62,7 +63,7 @@ async function play(){const me=++run,wait=ms=>new Promise(r=>setTimeout(r,still?
 go.onclick=()=>{on=!on;play()};
 new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();play()}},{threshold:.35}).observe(row);
 // The seller check carries the whole Stellar SDK, so it loads when the box is near the screen, or at once if used sooner.
-const box=$('#check'),ans=$('#ans');$('#struck').href=replay.strikeUrl;let check,ready=false;
+const box=$('#check'),ans=$('#ans');$('#struck').href=replay.strikeUrl;$('#struck2').href=replay.strikeExpertUrl;let check,ready=false;
 const loadCheck=()=>check??=import('./check.ts').then(m=>{m.startCheck(replay);ready=true},e=>{check=undefined;throw e});
 new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();loadCheck().catch(e=>console.warn(e))}},{rootMargin:'1500px'}).observe(box);
 const early=async e=>{const t=e.target.closest('form,[data-seller]');if(ready||!t||(e.type==='click'&&t.matches('form')))return;e.preventDefault();e.stopPropagation();

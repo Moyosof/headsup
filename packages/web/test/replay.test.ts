@@ -32,6 +32,13 @@ test('agent 1 links to the transaction that refunded it and recorded the warning
   assert.equal(replay.strikeUrl, replay.agents[0]!.url);
 });
 
+test('the refund and agent 2 have a second link, to the same transaction on StellarExpert', () => {
+  const { agents, strikeUrl, strikeExpertUrl } = replayOf(run);
+  const onExpert = (url: string) => `https://stellar.expert/explorer/testnet/tx/${hash(url)}`;
+  assert.equal(strikeExpertUrl, onExpert(strikeUrl));
+  assert.deepEqual(agents.map(({ expertUrl }) => expertUrl), [undefined, onExpert(agents[1]!.url), undefined, undefined, undefined]);
+});
+
 test('it is labelled as a replay of a real run, with its date', () => {
   assert.match(replayOf(run).label, /^Replay of a real testnet run, \d+ \w+ \d{4}\. Free test money/);
 });
